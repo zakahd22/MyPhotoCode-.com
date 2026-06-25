@@ -1,0 +1,252 @@
+<!-- src/app/pages/templates/templates.component.html -->
+
+<div class="tm-page">
+
+  <!-- Header -->
+  <div class="tm-header">
+    <div class="tm-header-left">
+      <h1 class="tm-title">
+        <span class="tm-title-icon">🎨</span>
+        Templates
+      </h1>
+      <span class="tm-subtitle">Frames, backgrounds and designs</span>
+    </div>
+    <div class="tm-tabs">
+      <button class="tm-tab" [class.active]="view === 'frames'" (click)="switchView('frames')">
+        🖼️ Frames (Catalog)
+      </button>
+      <button class="tm-tab" [class.active]="view === 'backgrounds'" (click)="switchView('backgrounds')">
+        🌅 Backgrounds
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="tm-error" *ngIf="errorMsg">
+    <span>⚠️</span> {{ errorMsg }}
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- FRAMES VIEW -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div *ngIf="view === 'frames'">
+
+    <!-- List -->
+    <div *ngIf="subView === 'list'">
+      <div class="tm-toolbar">
+        <button class="btn-primary" (click)="goCreateFrame()">➕ New Frame</button>
+      </div>
+
+      <div class="tm-grid" *ngIf="frames.length; else noFrames">
+        <div class="tm-card" *ngFor="let frame of frames">
+          <div class="tm-card-header">
+            <span class="tm-card-title">{{ frame.title }}</span>
+            <span class="tm-card-badge">{{ frame.numPacks }} pack(s)</span>
+          </div>
+
+          <!-- Images preview -->
+          <div class="tm-images-row">
+            <div class="tm-image-slot">
+              <ng-container *ngIf="frame.img1; else uploadSlot1">
+                <img [src]="frame.img1" class="tm-preview-img" />
+                <button class="tm-img-replace" (click)="triggerFrameUpload(frame.id, 1)">🔄</button>
+              </ng-container>
+              <ng-template #uploadSlot1>
+                <div class="tm-upload-slot" (click)="triggerFrameUpload(frame.id, 1)">
+                  <span>📤</span>
+                  <small>Img 1</small>
+                </div>
+              </ng-template>
+            </div>
+            <div class="tm-image-slot">
+              <ng-container *ngIf="frame.img2; else uploadSlot2">
+                <img [src]="frame.img2" class="tm-preview-img" />
+                <button class="tm-img-replace" (click)="triggerFrameUpload(frame.id, 2)">🔄</button>
+              </ng-container>
+              <ng-template #uploadSlot2>
+                <div class="tm-upload-slot" (click)="triggerFrameUpload(frame.id, 2)">
+                  <span>📤</span>
+                  <small>Img 2</small>
+                </div>
+              </ng-template>
+            </div>
+            <div class="tm-image-slot">
+              <ng-container *ngIf="frame.img3; else uploadSlot3">
+                <img [src]="frame.img3" class="tm-preview-img" />
+                <button class="tm-img-replace" (click)="triggerFrameUpload(frame.id, 3)">🔄</button>
+              </ng-container>
+              <ng-template #uploadSlot3>
+                <div class="tm-upload-slot" (click)="triggerFrameUpload(frame.id, 3)">
+                  <span>📤</span>
+                  <small>Img 3</small>
+                </div>
+              </ng-template>
+            </div>
+            <div class="tm-image-slot">
+              <ng-container *ngIf="frame.img4; else uploadSlot4">
+                <img [src]="frame.img4" class="tm-preview-img" />
+                <button class="tm-img-replace" (click)="triggerFrameUpload(frame.id, 4)">🔄</button>
+              </ng-container>
+              <ng-template #uploadSlot4>
+                <div class="tm-upload-slot" (click)="triggerFrameUpload(frame.id, 4)">
+                  <span>📤</span>
+                  <small>Img 4</small>
+                </div>
+              </ng-template>
+            </div>
+          </div>
+
+          <div class="tm-card-actions">
+            <button class="btn-edit" (click)="goEditFrame(frame)">✏️ Edit</button>
+            <button class="btn-delete" (click)="confirmDeleteFrame(frame.id)">🗑️</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noFrames>
+        <div class="tm-empty">
+          <div class="tm-empty-icon">🖼️</div>
+          <p>No frames in catalog</p>
+          <button class="btn-primary" (click)="goCreateFrame()">➕ Create Frame</button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Form -->
+    <div *ngIf="subView === 'form'" class="tm-form-container">
+      <button class="btn-back" (click)="goBack()">← Back</button>
+      <h2>{{ editingFrameId ? '✏️ Edit Frame' : '➕ New Frame' }}</h2>
+
+      <div class="tm-form">
+        <div class="tm-form-group">
+          <label>Title *</label>
+          <input type="text" [(ngModel)]="frameForm.title" placeholder="Ex: Standard Wedding" />
+        </div>
+        <div class="tm-form-group">
+          <label>Order</label>
+          <input type="number" [(ngModel)]="frameForm.ord" />
+        </div>
+        <div class="tm-form-group">
+          <label>Number of packs</label>
+          <input type="number" [(ngModel)]="frameForm.numPacks" min="1" />
+        </div>
+        <div class="tm-form-actions">
+          <button class="btn-primary" (click)="saveFrame()" [disabled]="!frameForm.title.trim()">💾 Save</button>
+          <button class="btn-secondary" (click)="goBack()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- BACKGROUNDS VIEW -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div *ngIf="view === 'backgrounds'">
+
+    <!-- List -->
+    <div *ngIf="subView === 'list'">
+      <div class="tm-toolbar">
+        <button class="btn-primary" (click)="goCreateBg()">➕ New Background</button>
+      </div>
+
+      <div class="tm-grid" *ngIf="backgrounds.length; else noBgs">
+        <div class="tm-card" *ngFor="let bg of backgrounds">
+          <div class="tm-card-header">
+            <span class="tm-card-title">{{ bg.title }}</span>
+          </div>
+
+          <div class="tm-bg-preview" *ngIf="bg.imageUrl">
+            <img [src]="bg.imageUrl" class="tm-preview-img" />
+          </div>
+          <div class="tm-bg-meta">
+            <span class="tm-badge">{{ bg.alignX }} / {{ bg.alignY }}</span>
+            <span class="tm-badge" [style.background]="'#' + bg.color">#{{ bg.color }}</span>
+            <span class="tm-badge">{{ bg.repeat }}</span>
+          </div>
+
+          <div class="tm-card-actions">
+            <button class="btn-edit" (click)="goEditBg(bg)">✏️ Edit</button>
+            <button class="btn-upload" (click)="triggerBgUpload(bg.id)">📤 Image</button>
+            <button class="btn-delete" (click)="confirmDeleteBg(bg.id)">🗑️</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noBgs>
+        <div class="tm-empty">
+          <div class="tm-empty-icon">🌅</div>
+          <p>No backgrounds registered</p>
+          <button class="btn-primary" (click)="goCreateBg()">➕ Create Background</button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Form -->
+    <div *ngIf="subView === 'form'" class="tm-form-container">
+      <button class="btn-back" (click)="goBack()">← Back</button>
+      <h2>{{ editingBgId ? '✏️ Edit Background' : '➕ New Background' }}</h2>
+
+      <div class="tm-form">
+        <div class="tm-form-group">
+          <label>Title *</label>
+          <input type="text" [(ngModel)]="bgForm.title" placeholder="Ex: Eiffel Tower" />
+        </div>
+        <div class="tm-form-row">
+          <div class="tm-form-group">
+            <label>Align X</label>
+            <select [(ngModel)]="bgForm.alignX">
+              <option value="left">left</option>
+              <option value="center">center</option>
+              <option value="right">right</option>
+            </select>
+          </div>
+          <div class="tm-form-group">
+            <label>Align Y</label>
+            <select [(ngModel)]="bgForm.alignY">
+              <option value="top">top</option>
+              <option value="center">center</option>
+              <option value="bottom">bottom</option>
+            </select>
+          </div>
+        </div>
+        <div class="tm-form-row">
+          <div class="tm-form-group">
+            <label>Color (hex)</label>
+            <input type="text" [(ngModel)]="bgForm.color" maxlength="6" placeholder="ffffff" />
+          </div>
+          <div class="tm-form-group">
+            <label>Repeat</label>
+            <select [(ngModel)]="bgForm.repeat">
+              <option value="no-repeat">no-repeat</option>
+              <option value="repeat">repeat</option>
+              <option value="repeat-x">repeat-x</option>
+              <option value="repeat-y">repeat-y</option>
+            </select>
+          </div>
+        </div>
+        <div class="tm-form-actions">
+          <button class="btn-primary" (click)="saveBackground()" [disabled]="!bgForm.title.trim()">💾 Save</button>
+          <button class="btn-secondary" (click)="goBack()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input #frameImgInput type="file" accept="image/png,image/jpeg" style="display:none" (change)="onFrameImageSelected($event)" />
+  <input #bgImgInput type="file" accept="image/png,image/jpeg" style="display:none" (change)="onBgImageSelected($event)" />
+
+  <!-- Delete confirmation modal -->
+  <div class="tm-modal-overlay" *ngIf="deleteConfirmId !== null">
+    <div class="tm-modal">
+      <p>Delete this {{ deleteConfirmType === 'frame' ? 'frame' : 'background' }}?</p>
+      <div class="tm-modal-actions">
+        <button class="btn-confirm-yes" (click)="doDelete()">Yes, delete</button>
+        <button class="btn-confirm-no" (click)="cancelDelete()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+</div>

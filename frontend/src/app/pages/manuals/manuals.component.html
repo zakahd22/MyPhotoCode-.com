@@ -1,0 +1,244 @@
+<!-- src/app/pages/manuals/manuals.component.html -->
+
+<!-- LIST VIEW -->
+<div class="mn-page" *ngIf="view === 'list'">
+
+  <!-- Header -->
+  <div class="mn-header">
+    <div class="mn-header-left">
+      <h1 class="mn-title">
+        <span class="mn-title-icon">📖</span>
+        Technical Manuals
+      </h1>
+      <span class="mn-subtitle">Manual and documentation management</span>
+    </div>
+    <div class="mn-header-right">
+      <button class="btn-refresh" (click)="loadManuals()" [disabled]="loading">
+        <span [class.spinning]="loading">↻</span> Refresh
+      </button>
+      <button class="btn-primary" (click)="goCreate()">
+        ➕ New Manual
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="mn-error" *ngIf="errorMsg">
+    <span>⚠️</span> {{ errorMsg }}
+    <button (click)="loadManuals()">Retry</button>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div class="mn-loading" *ngIf="loading && !manuals.length">
+    <div class="skeleton" *ngFor="let i of [1,2,3,4]"></div>
+  </div>
+
+  <!-- Manuals Grid -->
+  <div class="mn-grid" *ngIf="manuals.length">
+    <div class="mn-card" *ngFor="let manual of manuals">
+      <div class="mn-card-header">
+        <div class="mn-card-title">{{ manual.name }}</div>
+        <div class="mn-card-version" *ngIf="manual.version">v{{ manual.version }}</div>
+      </div>
+
+      <div class="mn-card-meta">
+        <span class="mn-badge mn-badge--items">📎 {{ manual.itemCount }} files</span>
+        <span class="mn-badge mn-badge--booths">🖥️ {{ manual.boothCount }} booths</span>
+      </div>
+
+      <!-- Drag & Drop Zone -->
+      <div
+        class="mn-dropzone"
+        [class.mn-dropzone--active]="dragOver && uploadManualId === manual.id"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event, manual.id)"
+      >
+        <input
+          #fileInput
+          type="file"
+          accept=".pdf,video/*"
+          style="display:none"
+          (change)="onFileSelected($event, manual.id)"
+        />
+        <div class="mn-dropzone-content" (click)="triggerFileInput(manual.id)">
+          <span class="mn-dropzone-icon">📤</span>
+          <span class="mn-dropzone-text">
+            {{ uploading && uploadManualId === manual.id ? 'Uploading...' : 'Drop PDF or click to upload' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Quick items preview -->
+      <div class="mn-card-items" *ngIf="manual.items.length">
+        <div class="mn-item-row" *ngFor="let item of manual.items.slice(0, 3)">
+          <span class="mn-item-icon">{{ getItemIcon(item.type) }}</span>
+          <span class="mn-item-name" [title]="item.desc || item.data">{{ item.desc || item.data }}</span>
+          <a class="mn-item-link" [href]="item.url" target="_blank" (click)="$event.stopPropagation()">⬇️</a>
+        </div>
+        <div class="mn-item-more" *ngIf="manual.items.length > 3">+{{ manual.items.length - 3 }} more...</div>
+      </div>
+
+      <!-- Actions -->
+      <div class="mn-card-actions">
+        <button class="btn-view" (click)="viewDetail(manual)">👁️ View</button>
+        <button class="btn-edit" (click)="goEdit(manual)">✏️ Edit</button>
+        <button class="btn-delete" (click)="confirmDelete(manual.id)">🗑️</button>
+      </div>
+
+      <!-- Delete confirmation -->
+      <div class="mn-delete-confirm" *ngIf="deleteConfirmId === manual.id">
+        <p>Delete "{{ manual.name }}"?</p>
+        <button class="btn-confirm-yes" (click)="doDelete(manual.id)">Yes, delete</button>
+        <button class="btn-confirm-no" (click)="cancelDelete()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="mn-empty" *ngIf="!loading && !manuals.length && !errorMsg">
+    <div class="mn-empty-icon">📖</div>
+    <p>No manuals registered</p>
+    <span>Create your first technical manual</span>
+    <button class="btn-primary" (click)="goCreate()">➕ Create Manual</button>
+  </div>
+
+</div>
+
+<!-- FORM VIEW (Create / Edit) -->
+<div class="mn-page" *ngIf="view === 'form'">
+  <div class="mn-header">
+    <button class="btn-back" (click)="goBack()">← Back</button>
+    <h1 class="mn-title">{{ editingManual ? '✏️ Edit Manual' : '➕ New Manual' }}</h1>
+  </div>
+
+  <div class="mn-form">
+    <div class="mn-form-group">
+      <label>Manual name *</label>
+      <input type="text" [(ngModel)]="formName" placeholder="Ex: Britta 2.0 Installation Guide" />
+    </div>
+
+    <div class="mn-form-group">
+      <label>Version</label>
+      <input type="text" [(ngModel)]="formVersion" placeholder="Ex: 2.0" />
+    </div>
+
+    <div class="mn-form-group">
+      <label>Assign to booths</label>
+      <div class="mn-booths-grid" *ngIf="!boothsLoading; else loadingBooths">
+        <label class="mn-booth-checkbox" *ngFor="let booth of allBooths">
+          <input
+            type="checkbox"
+            [checked]="isBoothSelected(booth.id || booth.idBooth)"
+            (change)="toggleBooth(booth.id || booth.idBooth)"
+          />
+          <span class="mn-booth-label">
+            {{ booth.dongle || booth.name || 'Booth ' + (booth.id || booth.idBooth) }}
+            <small *ngIf="booth.reference">({{ booth.reference }})</small>
+          </span>
+        </label>
+      </div>
+      <ng-template #loadingBooths>
+        <div class="mn-loading-small">Loading booths...</div>
+      </ng-template>
+    </div>
+
+    <div class="mn-form-actions">
+      <button class="btn-primary" (click)="saveManual()" [disabled]="!formName.trim()">
+        💾 Save
+      </button>
+      <button class="btn-secondary" (click)="goBack()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div class="mn-page" *ngIf="view === 'detail' && selectedManual">
+  <div class="mn-header">
+    <button class="btn-back" (click)="goBack()">← Back</button>
+    <h1 class="mn-title">{{ selectedManual.name }}</h1>
+    <span class="mn-subtitle" *ngIf="selectedManual.version">Version {{ selectedManual.version }}</span>
+  </div>
+
+  <div class="mn-detail-grid">
+
+    <!-- Left: Files -->
+    <div class="mn-detail-section">
+      <h2 class="mn-section-title">📎 Files</h2>
+
+      <!-- Upload zone -->
+      <div
+        class="mn-dropzone mn-dropzone--large"
+        [class.mn-dropzone--active]="dragOver && uploadManualId === selectedManual.id"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event, selectedManual.id)"
+      >
+        <input
+          #fileInput
+          type="file"
+          accept=".pdf,video/*"
+          style="display:none"
+          (change)="onFileSelected($event, selectedManual.id)"
+        />
+        <div class="mn-dropzone-content" (click)="triggerFileInput(selectedManual.id)">
+          <span class="mn-dropzone-icon">📤</span>
+          <span class="mn-dropzone-text">
+            {{ uploading && uploadManualId === selectedManual.id ? 'Uploading...' : 'Drop PDF or video here, or click to select' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Files list -->
+      <div class="mn-files-list" *ngIf="selectedManual.items.length; else noItems">
+        <div class="mn-file-row" *ngFor="let item of selectedManual.items">
+          <span class="mn-file-icon">{{ getItemIcon(item.type) }}</span>
+          <div class="mn-file-info">
+            <span class="mn-file-name">{{ item.desc || item.data }}</span>
+            <span class="mn-file-type">{{ item.type.toUpperCase() }}</span>
+          </div>
+          <div class="mn-file-actions">
+            <a class="btn-download" [href]="item.url" target="_blank" [download]="item.data">⬇️ Download</a>
+            <button class="btn-delete-small" (click)="deleteItem(item.id)">🗑️</button>
+          </div>
+        </div>
+      </div>
+      <ng-template #noItems>
+        <p class="mn-empty-small">No attached files</p>
+      </ng-template>
+    </div>
+
+    <!-- Right: Booths -->
+    <div class="mn-detail-section">
+      <h2 class="mn-section-title">🖥️ Assigned booths</h2>
+
+      <div class="mn-booths-list" *ngIf="selectedManual.booths.length; else noBooths">
+        <div class="mn-booth-row" *ngFor="let booth of selectedManual.booths">
+          <span class="mn-booth-id">#{{ booth.id }}</span>
+          <span class="mn-booth-dongle">{{ booth.dongle }}</span>
+          <span class="mn-booth-ref">{{ booth.reference }}</span>
+          <button class="btn-remove" (click)="removeBoothFromManual(selectedManual.id, booth.id)">✕</button>
+        </div>
+      </div>
+      <ng-template #noBooths>
+        <p class="mn-empty-small">No booths assigned</p>
+      </ng-template>
+
+      <!-- Add booth -->
+      <div class="mn-add-booth" *ngIf="allBooths.length">
+        <label>Assign booth:</label>
+        <select #addBoothSelect>
+          <option value="">Select...</option>
+          <option *ngFor="let booth of allBooths" [value]="booth.id || booth.idBooth">
+            {{ booth.dongle || booth.name || 'Booth ' + (booth.id || booth.idBooth) }}
+            <span *ngIf="booth.reference">({{ booth.reference }})</span>
+          </option>
+        </select>
+        <button (click)="assignBoothToManual(selectedManual.id, +addBoothSelect.value)" [disabled]="!addBoothSelect.value">
+          ➕ Assign
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

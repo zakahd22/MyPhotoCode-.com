@@ -1,0 +1,167 @@
+<!-- photobooths.component.html -->
+
+<!-- ── LIST ──────────────────────────────────────────────────────────────── -->
+<div class="pb-page" *ngIf="!selected && !detailLoading">
+
+  <div class="page-header">
+    <div class="header-left">
+      <h1>PhotoBooths</h1>
+      <span class="badge-total">{{ total }} machines</span>
+    </div>
+    <div class="header-right">
+      <div class="filter-tabs">
+        <button [class.active]="status==='all'"     (click)="setStatus('all')">All</button>
+        <button [class.active]="status==='online'"  (click)="setStatus('online')">🟢 Online</button>
+        <button [class.active]="status==='offline'" (click)="setStatus('offline')">🔴 Offline</button>
+        <button [class.active]="status==='alert'"   (click)="setStatus('alert')">⚠️ Alert</button>
+      </div>
+      <div class="search-boxes">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Search name, location, serial..." />
+        </div>
+        <div class="search-box string-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M9 21V9"/>
+          </svg>
+          <input type="text" [(ngModel)]="stringFilter" (ngModelChange)="onStringFilter()" placeholder="Filter by string..." />
+          <button *ngIf="stringFilter" class="btn-clear" (click)="clearStringFilter()">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="state-msg" *ngIf="loading">Loading...</div>
+  <div class="state-msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <div class="table-card" *ngIf="!loading && !errorMsg">
+    <table>
+      <thead>
+        <tr>
+          <th *ngFor="let col of columns"
+            [class.sortable]="col.sortable"
+            [class.sorted]="sortState.column === col.key"
+            (click)="col.sortable && toggleSort(col.key)"
+          >
+            <div class="th-content">
+              <span>{{ col.label }}</span>
+              <span class="sort-icon" *ngIf="col.sortable">
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'asc'"  viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M7 14l5-5 5 5z"/></svg>
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'desc'" viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                <svg *ngIf="sortState.column !== col.key" viewBox="0 0 24 24" width="12" height="12" class="inactive"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+              </span>
+            </div>
+          </th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let b of booths" (click)="openBooth(b)" class="row-clickable">
+          <td class="td-id">#{{ b.idBooth }}</td>
+          <td class="td-name">{{ b.name }}</td>
+          <td class="td-muted">{{ b.location || '—' }}</td>
+          <td class="td-muted">{{ b.owner?.name || '—' }}</td>
+          <td><span class="version-chip">{{ b.version || '—' }}</span></td>
+          <td class="td-muted">{{ minutesAgo(b.lastConn) }}</td>
+          <td>
+            <span class="status-dot" [class.online]="b.online"></span>
+            <span class="status-text" [class.online]="b.online">{{ b.online ? 'Online' : 'Offline' }}</span>
+          </td>
+          <td>
+            <span class="code-chip" *ngIf="b.dongle">{{ b.dongle.code }}</span>
+            <span class="td-muted" *ngIf="!b.dongle">—</span>
+          </td>
+          <td>
+            <span class="string-chip" *ngIf="b.dongle?.string">{{ b.dongle.string }}</span>
+            <span class="td-muted" *ngIf="!b.dongle?.string">—</span>
+          </td>
+          <td><button class="btn-view" (click)="$event.stopPropagation(); openBooth(b)">View</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <button [disabled]="page<=1" (click)="prevPage()">← Prev</button>
+      <span>{{ page }} of {{ pages }}</span>
+      <button [disabled]="page>=pages" (click)="nextPage()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LOADING DETAIL ─────────────────────────────────────────────────────── -->
+<div class="state-msg" *ngIf="detailLoading">Loading booth...</div>
+
+<!-- ── DETAIL ────────────────────────────────────────────────────────────── -->
+<div class="detail-page" *ngIf="selected && !detailLoading">
+  <button class="btn-back" (click)="closeDetail()">← Back</button>
+
+  <div class="detail-header">
+    <div>
+      <h1>{{ selected.name }}</h1>
+      <span class="td-muted">#{{ selected.idBooth }} · {{ selected.serialnumber }}</span>
+    </div>
+    <span class="status-pill" [class.online]="selected.online">
+      {{ selected.online ? '🟢 Online' : '🔴 Offline' }}
+    </span>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item"><label>Location</label><span>{{ selected.location || '—' }}</span></div>
+    <div class="info-item"><label>Owner</label><span>{{ selected.owner?.name || '—' }}</span></div>
+    <div class="info-item"><label>Version</label><span>{{ selected.version || '—' }}</span></div>
+    <div class="info-item"><label>Last conn</label><span>{{ minutesAgo(selected.lastConn) }}</span></div>
+    <div class="info-item"><label>Type</label><span>{{ selected.type || '—' }}</span></div>
+    <div class="info-item"><label>CLD Status</label><span>{{ selected.cldStatus }}</span></div>
+  </div>
+
+  <!-- ── DONGLES ──────────────────────────────────────────────────────── -->
+  <h3>🔑 Dongles</h3>
+
+  <div class="table-card dongle-table" *ngIf="selected.dongles?.length">
+    <table>
+      <thead>
+        <tr>
+          <th>Dongle</th><th>String</th><th>Ref</th><th>From</th><th>To</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let d of selected.dongles">
+          <td><span class="code-chip">{{ d.dongle }}</span></td>
+          <td><span class="string-chip">{{ d.randString || '—' }}</span></td>
+          <td class="td-muted">{{ d.reference }}</td>
+          <td class="td-muted td-nowrap">{{ d.from | date:'dd/MM/yy HH:mm' }}</td>
+          <td class="td-muted td-nowrap">{{ d.to ? (d.to | date:'dd/MM/yy HH:mm') : 'Active' }}</td>
+          <td>
+            <button
+              class="btn-unassign"
+              *ngIf="!d.to"
+              (click)="unassignDongle(d.dongleId)"
+              [disabled]="unassigning"
+            >Desvincular</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="empty-dongles" *ngIf="!selected.dongles?.length">
+    <span>No dongles assigned</span>
+  </div>
+
+  <!-- ── RECENT EVENTS ────────────────────────────────────────────────── -->
+  <h3>Recent Events</h3>
+  <div class="events-list" *ngIf="selected.recentEvents?.length">
+    <div class="event-row" *ngFor="let e of selected.recentEvents">
+      <span class="event-type"
+        [class.play]="e.typeInfo===10"
+        [class.error]="e.typeInfo===40"
+        [class.start]="e.typeInfo===50"
+        [class.stop]="e.typeInfo===60"
+      >{{ eventLabel(e.typeInfo) }}</span>
+      <span class="td-muted">{{ e.when | date:'dd/MM/yy HH:mm' }}</span>
+      <span *ngIf="e.money">💰 {{ e.money }}€</span>
+      <span *ngIf="e.i1" class="td-muted">err:{{ e.i1 }}</span>
+    </div>
+  </div>
+  <div class="state-msg" *ngIf="!selected.recentEvents?.length">No recent events</div>
+
+</div>

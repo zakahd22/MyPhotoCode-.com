@@ -1,0 +1,185 @@
+<!-- src/app/pages/productions/productions.component.html -->
+<div class="page">
+
+  <!-- ── Header ───────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1>Production Orders</h1>
+      <span class="badge-sub">Órdenes de fabricación</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="openForm()">+ Nueva orden</button>
+    </div>
+  </div>
+
+  <!-- ── Filters ──────────────────────────────────────────────────────── -->
+  <div class="filters-bar">
+    <select class="input input-sm" [(ngModel)]="filterStatus" (change)="load(1)">
+      <option value="">Todas</option>
+      <option value="0">Abiertas</option>
+      <option value="1">Cerradas</option>
+      <option value="2">Canceladas</option>
+    </select>
+    <span class="total-count">{{ total }} órdenes</span>
+  </div>
+
+  <!-- ── Error ────────────────────────────────────────────────────────── -->
+  <div class="state-msg error" *ngIf="error">{{ error }}</div>
+
+  <!-- ── Loading ──────────────────────────────────────────────────────── -->
+  <div class="loading-row" *ngIf="loading">
+    <span class="spinner"></span> Cargando...
+  </div>
+
+  <!-- ── Table ────────────────────────────────────────────────────────── -->
+  <div class="card table-card" *ngIf="!loading && productions.length">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Tipo</th>
+          <th>Cantidad</th>
+          <th>Progreso</th>
+          <th>Estado</th>
+          <th>Inicio</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of productions">
+          <td class="td-id">{{ p.id }}</td>
+          <td>{{ p.boothType }}</td>
+          <td class="td-center">{{ p.numProducts }}</td>
+          <td class="td-progress">
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="progress(p)"></div>
+            </div>
+            <span class="progress-label">{{ p.finished }}/{{ p.numProducts }}</span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="statusClass(p.status)">
+              {{ statusLabel(p.status) }}
+            </span>
+          </td>
+          <td class="td-date">{{ p.startDate | date:'dd/MM/yyyy' }}</td>
+          <td class="td-actions">
+            <button class="btn btn-ghost btn-sm" (click)="openDetail(p.id)">Ver</button>
+            <button
+              class="btn btn-secondary btn-sm"
+              *ngIf="p.status === 0"
+              (click)="closeOrder(p.id)"
+            >Cerrar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Empty ────────────────────────────────────────────────────────── -->
+  <div class="empty-state" *ngIf="!loading && !productions.length && !error">
+    <p>No hay órdenes de producción</p>
+    <button class="btn btn-primary" (click)="openForm()">Crear la primera</button>
+  </div>
+
+  <!-- ── Pagination ────────────────────────────────────────────────────── -->
+  <div class="pagination" *ngIf="pages > 1">
+    <button class="btn btn-ghost btn-sm" [disabled]="page === 1"     (click)="load(page - 1)">‹</button>
+    <span>{{ page }} / {{ pages }}</span>
+    <button class="btn btn-ghost btn-sm" [disabled]="page === pages"  (click)="load(page + 1)">›</button>
+  </div>
+
+</div>
+
+<!-- ── Detail modal ──────────────────────────────────────────────────────── -->
+<div class="modal-overlay" *ngIf="detail || loadingDetail" (click)="closeDetail()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h2>Orden #{{ detail?.id }} — {{ detail?.boothType }}</h2>
+      <button class="btn btn-ghost btn-sm" (click)="closeDetail()">✕</button>
+    </div>
+
+    <div class="modal-loading" *ngIf="loadingDetail">
+      <span class="spinner"></span>
+    </div>
+
+    <ng-container *ngIf="detail">
+      <div class="modal-meta">
+        <span class="badge" [ngClass]="statusClass(detail.status)">{{ statusLabel(detail.status) }}</span>
+        <span>{{ detail.numProducts }} máquina(s)</span>
+        <span>{{ detail.startDate | date:'dd/MM/yyyy' }} → {{ detail.endDate | date:'dd/MM/yyyy' }}</span>
+      </div>
+
+      <div class="booths-list">
+        <div class="booth-row" *ngFor="let b of detail.booths">
+          <span class="booth-sn-sm">{{ b.sn }}</span>
+          <span class="badge badge-sm" [class.badge-open]="b.cldStatus === 0" [class.badge-closed]="b.cldStatus >= 1">
+            {{ boothStatusLabel(b.cldStatus) }}
+          </span>
+          <span class="qc-badge" *ngIf="b.controlQuality">QC: {{ b.controlQuality }}</span>
+          <span class="date-sm" *ngIf="b.endProduction">{{ b.endProduction | date:'dd/MM/yy' }}</span>
+        </div>
+      </div>
+    </ng-container>
+
+  </div>
+</div>
+
+<!-- ── Create form modal ─────────────────────────────────────────────────── -->
+<div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h2>Nueva orden de producción</h2>
+      <button class="btn btn-ghost btn-sm" (click)="closeForm()">✕</button>
+    </div>
+
+    <div class="form-body">
+
+      <div class="form-group">
+        <label>Tipo de cabina</label>
+        <div class="loading-row" *ngIf="loadingTypes">
+          <span class="spinner"></span> Cargando tipos...
+        </div>
+        <select
+          class="input"
+          [(ngModel)]="form.boothTypeId"
+          (change)="onTypeChange()"
+          *ngIf="!loadingTypes"
+        >
+          <option value="">Selecciona un tipo...</option>
+          <option *ngFor="let t of boothTypes" [value]="t.id">
+            {{ t.name }} (último SN: {{ t.lastSN }})
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Cantidad de máquinas</label>
+        <input
+          type="number"
+          class="input"
+          [(ngModel)]="form.numProducts"
+          min="1"
+          max="100"
+          placeholder="1"
+        />
+      </div>
+
+      <div class="state-msg success" *ngIf="createSuccess">✓ {{ createSuccess }}</div>
+      <div class="state-msg error"   *ngIf="createError">{{ createError }}</div>
+
+      <div class="form-actions">
+        <button class="btn btn-ghost" (click)="closeForm()">Cancelar</button>
+        <button
+          class="btn btn-primary"
+          (click)="createProduction()"
+          [disabled]="creating || !form.boothTypeId || form.numProducts < 1"
+        >
+          {{ creating ? 'Creando...' : '🏭 Crear orden' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

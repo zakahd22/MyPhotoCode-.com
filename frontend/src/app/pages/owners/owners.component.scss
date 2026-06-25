@@ -1,0 +1,925 @@
+// ─── Variables (same design system) ────────────────────────────────────────
+$bg:        #F4F8FF;
+$card:      #FFFFFF;
+$input-bg:  #F7FAFF;
+$blue:      #2196F3;
+$blue-dark: #1565C0;
+$text:      #0D1B2A;
+$muted:     rgba(13, 27, 42, 0.45);
+$border:    rgba(33, 150, 243, 0.12);
+$error:     #E53935;
+$green:     #43A047;
+$amber:     #FB8C00;
+
+// ─── Layout ─────────────────────────────────────────────────────────────────
+.owners-page,
+.detail-page {
+  padding: 0 2px;
+  font-family: 'Inter', sans-serif;
+  color: $text;
+}
+
+// ─── Page header ────────────────────────────────────────────────────────────
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin: 0 0 4px;
+    color: $text;
+  }
+}
+
+.badge-total {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: $blue;
+  background: rgba(33, 150, 243, 0.1);
+  border-radius: 20px;
+  padding: 2px 10px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: $card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 8px 14px;
+  width: 280px;
+
+  svg { width: 16px; height: 16px; color: $muted; flex-shrink: 0; }
+
+  input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.875rem;
+    color: $text;
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    &::placeholder { color: $muted; }
+  }
+}
+
+// ─── State messages ──────────────────────────────────────────────────────────
+.state-msg {
+  text-align: center;
+  padding: 40px;
+  color: $muted;
+  font-size: 0.9rem;
+  &.error { color: $error; }
+}
+
+// ─── Table card ─────────────────────────────────────────────────────────────
+.table-card {
+  background: $card;
+  border-radius: 16px;
+  border: 1px solid $border;
+  overflow: hidden;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead tr {
+      background: $bg;
+      th {
+        padding: 12px 16px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: $muted;
+        text-align: left;
+        white-space: nowrap;
+      }
+    }
+
+    tbody tr {
+      border-top: 1px solid $border;
+      transition: background 0.15s;
+
+      &.row-clickable {
+        cursor: pointer;
+        &:hover { background: rgba(33, 150, 243, 0.04); }
+      }
+
+      td {
+        padding: 12px 16px;
+        font-size: 0.875rem;
+        vertical-align: middle;
+      }
+    }
+  }
+}
+
+.td-name   { font-weight: 500; }
+.td-muted  { color: $muted; font-size: 0.82rem; }
+
+.code-chip {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: monospace;
+  background: rgba(33, 150, 243, 0.08);
+  color: $blue-dark;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.badge-num {
+  background: $bg;
+  border: 1px solid $border;
+  border-radius: 20px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $text;
+}
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 3px 10px;
+  background: rgba(13, 27, 42, 0.06);
+  color: $muted;
+  &.active    { background: rgba(67, 160, 71, 0.12); color: #2E7D32; }
+  &.suspended { background: rgba(229, 57, 53, 0.12); color: $error;  }
+}
+
+.btn-view {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: $blue;
+  background: rgba(33, 150, 243, 0.08);
+  border: none;
+  border-radius: 8px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: rgba(33, 150, 243, 0.16); }
+}
+
+// ─── Pagination ──────────────────────────────────────────────────────────────
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  border-top: 1px solid $border;
+
+  button {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: $blue;
+    background: transparent;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    &:hover:not(:disabled) { background: rgba(33, 150, 243, 0.08); }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+  }
+
+  span { font-size: 0.85rem; color: $muted; }
+}
+
+// ─── Detail page ─────────────────────────────────────────────────────────────
+.btn-back {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: $blue;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0 0 20px;
+  display: block;
+  &:hover { text-decoration: underline; }
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin: 0 0 6px;
+  }
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid $border;
+  margin-bottom: 24px;
+}
+
+.tab {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: $muted;
+  background: transparent;
+  border: none;
+  padding: 10px 16px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+  &:hover { color: $blue; }
+  &.active { color: $blue; border-bottom-color: $blue; font-weight: 600; }
+}
+
+// ─── Tab content ─────────────────────────────────────────────────────────────
+.tab-content {
+  background: $card;
+  border-radius: 16px;
+  border: 1px solid $border;
+  padding: 24px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: $muted;
+  }
+
+  span {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: $text;
+  }
+}
+
+// ─── Impersonate ─────────────────────────────────────────────────────────────
+.impersonate-section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid $border;
+}
+
+.btn-impersonate-large {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border: none;
+  color: #fff;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+  }
+}
+
+.actions-cell {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-impersonate {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #d97706;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+
+  &:hover {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.5);
+    transform: translateY(-1px);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TAB CREDENTIALS — rediseño con cards
+// ════════════════════════════════════════════════════════════════════════════
+.cred-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.cred-card {
+  background: $bg;
+  border: 1px solid $border;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.cred-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin: 0 0 2px;
+    color: $text;
+  }
+}
+
+.cred-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(67, 160, 71, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+
+  &.danger { background: rgba(229, 57, 53, 0.12); }
+}
+
+.cred-sub {
+  font-size: 0.78rem;
+  color: $muted;
+  margin: 0;
+  font-family: monospace;
+}
+
+.cred-status-text {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: $green;
+  margin: 0 0 14px;
+
+  &.danger { color: $error; }
+}
+
+.btn-cred-action {
+  width: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  background: $card;
+  color: $text;
+  transition: all 0.15s;
+
+  &:hover { background: $border; }
+
+  &.danger {
+    background: rgba(229, 57, 53, 0.08);
+    border-color: rgba(229, 57, 53, 0.25);
+    color: $error;
+    &:hover { background: rgba(229, 57, 53, 0.15); }
+  }
+
+  &.success {
+    background: rgba(67, 160, 71, 0.08);
+    border-color: rgba(67, 160, 71, 0.25);
+    color: #2E7D32;
+    &:hover { background: rgba(67, 160, 71, 0.15); }
+  }
+}
+
+.cred-pwd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &.active { margin-top: 4px; }
+}
+
+.cred-pwd-actions {
+  display: flex;
+  gap: 8px;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TAB FLEET — rediseño con KPIs + lista mejorada
+// ════════════════════════════════════════════════════════════════════════════
+.fleet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fleet-kpis { display: flex; gap: 24px; }
+
+.fleet-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .kpi-num {
+    font-size: 1.7rem;
+    font-weight: 800;
+    font-family: 'Syne', sans-serif;
+    color: $text;
+  }
+
+  .kpi-label {
+    font-size: 0.7rem;
+    color: $muted;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  &.online .kpi-num { color: $green; }
+}
+
+.add-booth-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+
+  .input-field { width: 220px; }
+}
+
+.booths-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.booth-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: $bg;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 12px 16px;
+  transition: border-color 0.15s;
+
+  &:hover { border-color: $border; }
+}
+
+.booth-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: $muted;
+  flex-shrink: 0;
+  &.online { background: $green; box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.2); }
+}
+
+.booth-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  .booth-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $text;
+  }
+
+  .booth-meta {
+    font-size: 0.75rem;
+    color: $muted;
+    font-family: monospace;
+  }
+}
+
+.online-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 3px 10px;
+  background: rgba(13, 27, 42, 0.06);
+  color: $muted;
+  white-space: nowrap;
+  &.on { background: rgba(67, 160, 71, 0.12); color: #2E7D32; }
+}
+
+.btn-remove {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $error;
+  background: rgba(229, 57, 53, 0.08);
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+  &:hover { background: rgba(229, 57, 53, 0.15); }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TAB PERFORMANCE — gráfico mejorado
+// ════════════════════════════════════════════════════════════════════════════
+.perf-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid $border;
+
+  .kpi-num {
+    font-size: 2.6rem;
+    font-weight: 800;
+    font-family: 'Syne', sans-serif;
+    color: $blue;
+  }
+
+  .kpi-label {
+    font-size: 0.8rem;
+    color: $muted;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 180px;
+  padding: 0 4px;
+}
+
+.bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+
+.bar-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(33,150,243,0.55) 0%, rgba(33,150,243,0.3) 100%);
+  border-radius: 8px 8px 0 0;
+  min-height: 4px;
+  position: relative;
+  transition: background 0.2s;
+
+  &:hover {
+    background: $blue;
+    .bar-tooltip { opacity: 1; }
+  }
+}
+
+.bar-tooltip {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: $blue-dark;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.bar-label {
+  font-size: 0.68rem;
+  color: $muted;
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+// ─── Buttons (shared) ─────────────────────────────────────────────────────────
+.btn-primary {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+  background: $blue;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover:not(:disabled) { background: $blue-dark; }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.btn-secondary {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $blue;
+  background: rgba(33, 150, 243, 0.08);
+  border: 1px solid rgba(33, 150, 243, 0.2);
+  border-radius: 10px;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: rgba(33, 150, 243, 0.15); }
+}
+
+.btn-ghost {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: $muted;
+  background: transparent;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  &:hover { background: $bg; }
+}
+
+.input-field {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  color: $text;
+  background: $input-bg;
+  border: 1px solid $border;
+  border-radius: 10px;
+  padding: 9px 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  &:focus { border-color: $blue; }
+  &::placeholder { color: $muted; }
+}
+
+.msg-saved {
+  font-size: 0.8rem;
+  color: $green;
+  font-weight: 600;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ✅ OWNER SOLO VIEW — "Mi Perfil" (modo Owner)
+// ════════════════════════════════════════════════════════════════════════════
+
+.owner-solo-view {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.owner-solo-card {
+  background: $card;
+  border-radius: 16px;
+  border: 1px solid $border;
+  padding: 32px;
+
+  .owner-solo-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid $border;
+
+    .owner-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, $blue 0%, $blue-dark 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+      flex-shrink: 0;
+    }
+
+    .owner-solo-title {
+      h2 {
+        font-family: 'Syne', sans-serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin: 0 0 4px;
+        color: $text;
+      }
+
+      p {
+        font-size: 0.85rem;
+        color: $muted;
+        margin: 0;
+      }
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ✅ PROFILE SECTIONS — Secciones dentro del perfil (Profile, Address, Contact)
+// ════════════════════════════════════════════════════════════════════════════
+
+.profile-section {
+  margin-bottom: 24px;
+
+  &:last-of-type {
+    margin-bottom: 0;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: $text;
+    margin: 0 0 16px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid $border;
+  }
+}
+
+// ─── Profile Readonly Grid ───────────────────────────────────────────────────
+.profile-readonly-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-readonly-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: $muted;
+  }
+
+  span {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: $text;
+  }
+
+  .status-text {
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    &.active { color: $green; }
+    &.suspended { color: $error; }
+  }
+}
+
+// ─── Profile Edit Grid ─────────────────────────────────────────────────────────
+.profile-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-edit-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: $muted;
+  }
+
+  .input-field {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &.full-width {
+    grid-column: 1 / -1;
+  }
+}
+
+// ─── Profile Actions ─────────────────────────────────────────────────────────
+.profile-actions {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid $border;
+}
+
+.btn-edit-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $blue;
+  background: rgba(33, 150, 243, 0.08);
+  border: 1px solid rgba(33, 150, 243, 0.2);
+  border-radius: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    background: rgba(33, 150, 243, 0.15);
+    border-color: rgba(33, 150, 243, 0.4);
+  }
+}
+
+// ─── Profile Edit Actions ──────────────────────────────────────────────────────
+.profile-edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid $border;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+// ─── Messages ────────────────────────────────────────────────────────────────
+.msg-error {
+  font-size: 0.85rem;
+  color: $error;
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Responsive
+// ════════════════════════════════════════════════════════════════════════════
+@media (max-width: 640px) {
+  .owner-solo-card {
+    padding: 20px;
+  }
+
+  .profile-edit-actions {
+    flex-direction: column;
+
+    button { width: 100%; }
+  }
+}

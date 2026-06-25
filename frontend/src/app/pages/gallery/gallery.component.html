@@ -1,0 +1,146 @@
+<!-- src/app/pages/gallery/gallery.component.html -->
+<div class="gallery-page">
+
+  <!-- Header -->
+  <header class="g-header">
+    <button class="back-btn" (click)="back()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+      Volver
+    </button>
+    <div class="g-logo">
+      <svg viewBox="0 0 40 40" fill="none" width="28" height="28">
+        <circle cx="20" cy="20" r="18" stroke="#4FC3F7" stroke-width="2"/>
+        <circle cx="13" cy="17" r="2" fill="#4FC3F7"/>
+        <circle cx="27" cy="17" r="2" fill="#4FC3F7"/>
+        <path d="M13 26 Q20 31 27 26" stroke="#4FC3F7" stroke-width="2" stroke-linecap="round" fill="none"/>
+      </svg>
+      <span>MyPhotoCode<span class="blue">.com</span></span>
+    </div>
+    <div class="code-badge">{{ code }}</div>
+  </header>
+
+  <!-- Loading -->
+  <div class="loading-screen" *ngIf="isLoading">
+    <div class="loader-ring"></div>
+    <p>Revelando tus fotos...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-screen" *ngIf="!isLoading && hasError">
+    <div class="error-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+    </div>
+    <h2>Código no encontrado</h2>
+    <p>{{ errorMsg }}</p>
+    <button class="retry-btn" (click)="back()">← Intentar con otro código</button>
+  </div>
+
+  <!-- Gallery -->
+  <main class="gallery-main" *ngIf="!isLoading && !hasError">
+
+    <!-- Info bar -->
+    <div class="info-bar">
+      <div class="info-left">
+        <span class="photo-count">{{ photos.length }} foto{{ photos.length !== 1 ? 's' : '' }}</span>
+        <span class="event-name" *ngIf="photos[0]?.eventTitle">{{ photos[0].eventTitle }}</span>
+      </div>
+      <button class="download-all-btn" (click)="downloadPhoto(photos[0])">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Descargar todas
+      </button>
+    </div>
+
+    <!-- Grid -->
+    <div class="photo-grid">
+      <div
+        class="photo-card"
+        *ngFor="let photo of photos; let i = index"
+        (click)="openPhoto(photo)"
+        [style.animation-delay]="(i * 0.1) + 's'"
+      >
+        <div class="photo-wrapper">
+          <img
+            [src]="photo.urlMobile"
+            [alt]="'Foto ' + (i+1)"
+            loading="lazy"
+            class="photo-img"
+          />
+          <div class="photo-overlay">
+            <div class="overlay-actions">
+              <button class="ov-btn" (click)="downloadPhoto(photo); $event.stopPropagation()" title="Descargar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+              <button class="ov-btn" (click)="sharePhoto(photo); $event.stopPropagation()" title="Compartir">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                  <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+              </button>
+            </div>
+            <div class="ov-expand">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="photo-footer">
+          <span class="photo-num">{{ i + 1 }} / {{ photos.length }}</span>
+          <span class="photo-code">{{ photo.code }}</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal lightbox -->
+  <div class="modal-backdrop" *ngIf="selectedPhoto" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+
+      <button class="modal-close" (click)="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+
+      <img [src]="selectedPhoto.urlOriginal" [alt]="selectedPhoto.code" class="modal-img"/>
+
+      <div class="modal-actions">
+        <button class="modal-btn primary" (click)="downloadPhoto(selectedPhoto)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Descargar
+        </button>
+        <button class="modal-btn" (click)="sharePhoto(selectedPhoto)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          Compartir
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

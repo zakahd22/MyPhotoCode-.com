@@ -1,0 +1,292 @@
+:host { display: block; }
+
+// ── Page ───────────────────────────────────────────────────────────────────
+.audit-page { padding: 32px 36px; max-width: 1400px; }
+
+// ── Header ───────────────────────────────────────────────────────────────────
+.audit-header {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; margin-bottom: 24px;
+  flex-wrap: wrap; gap: 16px;
+}
+
+.audit-header-left {
+  .audit-title {
+    font-size: 28px; font-weight: 800;
+    margin: 0 0 6px; color: #1e293b; letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .audit-title-icon { font-size: 26px; }
+  .audit-subtitle {
+    font-size: 14px; color: #94a3b8; font-weight: 400;
+  }
+}
+
+.audit-header-right {
+  display: flex; gap: 10px; align-items: center;
+}
+
+.audit-select {
+  background: #fff; border: 1px solid #e2e8f0;
+  border-radius: 8px; padding: 8px 14px;
+  font-size: 14px; color: #1e293b; cursor: pointer; outline: none;
+  &:focus { border-color: #6366f1; }
+}
+
+.btn-refresh {
+  background: #fff; border: 1px solid #e2e8f0;
+  border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  font-size: 16px; color: #475569;
+  &:hover { border-color: #cbd5e1; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  span { display: inline-block; }
+  .spinning { animation: spin 1s linear infinite; }
+}
+
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+// ── Error ────────────────────────────────────────────────────────────────────
+.audit-error {
+  background: #fef2f2; border: 1px solid #fecaca;
+  border-radius: 10px; padding: 14px 18px;
+  color: #dc2626; font-size: 14px; margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+  button {
+    margin-left: auto; background: #fff; border: 1px solid #fecaca;
+    border-radius: 6px; padding: 4px 12px; cursor: pointer;
+    font-size: 12px; color: #dc2626;
+    &:hover { background: #fef2f2; }
+  }
+}
+
+// ── Loading skeleton ─────────────────────────────────────────────────────────
+.audit-loading {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-bottom: 24px;
+}
+
+.skeleton-card {
+  background: #fff; border: 1px solid #e8edf2;
+  border-radius: 12px; padding: 20px;
+  .skeleton-line {
+    height: 20px; background: #f1f5f9; border-radius: 4px;
+    margin-bottom: 10px; animation: pulse 1.5s ease-in-out infinite;
+    &.short { width: 60%; height: 14px; }
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+// ── Cards ────────────────────────────────────────────────────────────────────
+.audit-cards {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-bottom: 28px;
+}
+
+.audit-card {
+  background: #fff; border: 1px solid #e8edf2;
+  border-radius: 12px; padding: 20px;
+  display: flex; flex-direction: column; gap: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  transition: transform 0.15s, box-shadow 0.15s;
+  &:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+  .audit-card-icon { font-size: 24px; margin-bottom: 4px; }
+  .audit-card-value {
+    font-size: 24px; font-weight: 800; color: #1e293b;
+    letter-spacing: -0.5px;
+  }
+  .audit-card-label {
+    font-size: 13px; color: #94a3b8; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+}
+
+.audit-card--revenue { border-left: 4px solid #10b981; }
+.audit-card--sales   { border-left: 4px solid #6366f1; }
+.audit-card--sessions{ border-left: 4px solid #f59e0b; }
+.audit-card--avg     { border-left: 4px solid #ec4899; }
+
+// ── Sections ─────────────────────────────────────────────────────────────────
+.audit-section {
+  margin-bottom: 28px;
+}
+
+.audit-section-title {
+  font-size: 16px; font-weight: 700; color: #1e293b;
+  margin: 0 0 16px; display: flex; align-items: center; gap: 8px;
+}
+
+// ── Chart (bar rows) ───────────────────────────────────────────────────────
+.audit-chart {
+  background: #fff; border: 1px solid #e8edf2;
+  border-radius: 12px; padding: 20px;
+}
+
+.audit-bar-row {
+  display: grid; grid-template-columns: 80px 1fr 100px 60px;
+  align-items: center; gap: 12px; padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+  &:last-child { border-bottom: none; }
+}
+
+.audit-bar-label {
+  font-size: 13px; color: #64748b; font-weight: 500;
+  text-align: right;
+}
+
+.audit-bar-track {
+  height: 20px; background: #f1f5f9; border-radius: 10px;
+  overflow: hidden;
+}
+
+.audit-bar-fill {
+  height: 100%; background: linear-gradient(90deg, #6366f1, #818cf8);
+  border-radius: 10px; transition: width 0.4s ease;
+}
+
+.audit-bar-value {
+  font-size: 13px; font-weight: 600; color: #1e293b;
+  text-align: right;
+}
+
+.audit-bar-trans {
+  font-size: 11px; color: #94a3b8; text-align: right;
+}
+
+// ── Table ────────────────────────────────────────────────────────────────────
+.audit-table-wrap {
+  background: #fff; border: 1px solid #e8edf2;
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.audit-table {
+  width: 100%; border-collapse: collapse;
+
+  th {
+    padding: 12px 16px; text-align: left;
+    font-size: 11px; font-weight: 700; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.7px;
+    border-bottom: 1px solid #f1f5f9; background: #fafbfc;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px 16px; font-size: 14px; color: #1e293b;
+    border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+}
+
+.audit-row {
+  transition: background 0.12s;
+  &:hover { background: #f8fafc; }
+}
+
+.audit-product { font-weight: 500; }
+.audit-material { color: #64748b; font-size: 13px; }
+.audit-num { text-align: right; font-weight: 500; }
+.audit-revenue { text-align: right; font-weight: 600; color: #10b981; }
+.audit-muted { color: #94a3b8; font-size: 13px; }
+.audit-date { font-size: 13px; color: #64748b; white-space: nowrap; }
+
+.audit-booth-link {
+  background: none; border: none; color: #6366f1;
+  cursor: pointer; font-size: 14px; font-weight: 500; padding: 0;
+  &:hover { color: #4338ca; text-decoration: underline; }
+}
+
+// Mini bar for table
+.mini-bar-track {
+  height: 6px; background: #f1f5f9; border-radius: 3px;
+  overflow: hidden; width: 60px;
+}
+.mini-bar-fill {
+  height: 100%; background: #6366f1; border-radius: 3px;
+  transition: width 0.4s ease;
+}
+
+// ── Top Booths List ──────────────────────────────────────────────────────────
+.audit-top-list {
+  background: #fff; border: 1px solid #e8edf2;
+  border-radius: 12px; padding: 16px;
+}
+
+.audit-top-item {
+  display: grid; grid-template-columns: 40px 1fr 200px;
+  align-items: center; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid #f1f5f9;
+  &:last-child { border-bottom: none; }
+}
+
+.audit-top-rank {
+  font-size: 14px; font-weight: 700; color: #94a3b8;
+  text-align: center;
+}
+
+.audit-top-info {
+  display: flex; flex-direction: column; gap: 2px;
+}
+
+.audit-top-meta {
+  font-size: 12px; color: #94a3b8;
+}
+
+.audit-top-bar-wrap {
+  display: flex; flex-direction: column; gap: 4px;
+}
+
+.audit-top-bar {
+  height: 8px; background: #f1f5f9; border-radius: 4px;
+  overflow: hidden;
+}
+
+.audit-top-bar-fill {
+  height: 100%; background: linear-gradient(90deg, #10b981, #34d399);
+  border-radius: 4px; transition: width 0.4s ease;
+}
+
+.audit-top-count {
+  font-size: 13px; font-weight: 600; color: #1e293b;
+  text-align: right;
+}
+
+.audit-top-trans {
+  font-size: 11px; color: #94a3b8; text-align: right;
+}
+
+// ── Empty state ────────────────────────────────────────────────────────────
+.audit-empty {
+  text-align: center; padding: 60px;
+  .audit-empty-icon { font-size: 48px; margin-bottom: 12px; }
+  p { color: #94a3b8; font-size: 15px; }
+}
+
+// ── Back button ────────────────────────────────────────────────────────────
+.btn-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #fff; border: 1px solid #e2e8f0; color: #475569;
+  padding: 8px 18px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; font-weight: 500; margin-bottom: 24px;
+  &:hover { border-color: #cbd5e1; color: #1e293b; }
+}
+
+// ── Responsive ─────────────────────────────────────────────────────────────
+@media (max-width: 1024px) {
+  .audit-cards { grid-template-columns: repeat(2, 1fr); }
+  .audit-loading { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .audit-page { padding: 20px; }
+  .audit-cards { grid-template-columns: 1fr; }
+  .audit-loading { grid-template-columns: 1fr; }
+  .audit-bar-row { grid-template-columns: 60px 1fr 80px 50px; gap: 8px; }
+  .audit-top-item { grid-template-columns: 30px 1fr; }
+  .audit-top-bar-wrap { display: none; }
+}

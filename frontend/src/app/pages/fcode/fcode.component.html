@@ -1,0 +1,270 @@
+<!-- ── LIST VIEW ────────────────────────────────────────────────────────── -->
+<div class="fc-page" *ngIf="view === 'list'">
+
+  <!-- Header -->
+  <div class="fc-header">
+    <div class="fc-header-left">
+      <h1 class="fc-title">
+        <span class="fc-title-icon">💾</span>
+        {{ t('title') }}
+      </h1>
+      <span class="fc-subtitle">{{ t('subtitle') }}</span>
+    </div>
+    <div class="fc-header-right">
+      <button class="btn-refresh" (click)="fetch()" [disabled]="loading">
+        <span [class.spinning]="loading">↻</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="fc-error" *ngIf="errorMsg">
+    <span>⚠️</span> {{ errorMsg }}
+    <button (click)="fetch()">Retry</button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="fc-stats" *ngIf="stats">
+    <div class="fc-stat fc-stat--total">
+      <div class="fc-stat-value">{{ stats.totalActive | number }}</div>
+      <div class="fc-stat-label">{{ t('totalActive') }}</div>
+    </div>
+    <div class="fc-stat fc-stat--warning">
+      <div class="fc-stat-value">{{ stats.expiringSoon | number }}</div>
+      <div class="fc-stat-label">{{ t('expiringSoon') }}</div>
+    </div>
+    <div class="fc-stat fc-stat--expired">
+      <div class="fc-stat-value">{{ stats.expired | number }}</div>
+      <div class="fc-stat-label">{{ t('expired') }}</div>
+    </div>
+    <div class="fc-stat fc-stat--nocode">
+      <div class="fc-stat-value">{{ stats.noCode | number }}</div>
+      <div class="fc-stat-label">{{ t('noCode') }}</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="fc-filters">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" [(ngModel)]="search" [placeholder]="t('searchPlaceholder')" />
+    </div>
+    <div class="fc-filter-chips">
+      <button class="chip" [class.active]="statusFilter === ''" (click)="statusFilter = ''">{{ t('filterAll') }}</button>
+      <button class="chip chip--warning" [class.active]="statusFilter === 'warning'" (click)="statusFilter = 'warning'">{{ t('filterWarning') }}</button>
+      <button class="chip chip--expired" [class.active]="statusFilter === 'expired'" (click)="statusFilter = 'expired'">{{ t('filterExpired') }}</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="fc-loading" *ngIf="loading && !items.length">
+    <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
+  </div>
+
+  <!-- Table -->
+  <div class="fc-table-wrap" *ngIf="filteredItems.length">
+    <table class="fc-table">
+      <thead>
+        <tr>
+          <th>{{ t('dongle') }}</th>
+          <th>{{ t('booth') }}</th>
+          <th>{{ t('owner') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('daysLeft') }}</th>
+          <th>{{ t('expires') }}</th>
+          <th>{{ t('code') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of filteredItems" class="fc-row" [class.fc-row--warning]="item.status === 'warning'" [class.fc-row--expired]="item.status === 'expired'">
+          <td class="fc-dongle">
+            <span class="fc-dongle-id">#{{ item.idDongle }}</span>
+            <span class="fc-serial" *ngIf="item.serialnumber">{{ item.serialnumber }}</span>
+          </td>
+          <td>
+            <span class="fc-booth">{{ item.boothName }}</span>
+            <span class="fc-location" *ngIf="item.location">📍 {{ item.location }}</span>
+          </td>
+          <td class="fc-owner">{{ item.ownerName || '—' }}</td>
+          <td>
+            <span class="fc-status-pill" [ngClass]="statusClass(item.status)">
+              {{ statusLabel(item.status) }}
+            </span>
+          </td>
+          <td class="fc-days" [class.fc-days--urgent]="item.daysLeft !== null && item.daysLeft <= 5">
+            <span *ngIf="item.daysLeft !== null">{{ item.daysLeft }}d</span>
+            <span *ngIf="item.daysLeft === null">—</span>
+          </td>
+          <td class="fc-date">{{ formatDate(item.lastReg?.dateEnd) }}</td>
+          <td class="fc-code">
+            <span *ngIf="item.lastReg?.code" class="fc-code-text">{{ item.lastReg.code }}</span>
+            <span *ngIf="!item.lastReg?.code" class="fc-muted">—</span>
+          </td>
+          <td class="fc-actions">
+            <button class="btn-action btn-generate" (click)="openGenerate(item)">{{ t('generate') }}</button>
+            <button class="btn-action btn-detail" (click)="openDetail(item)">{{ t('history') }}</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Empty -->
+  <div class="fc-empty" *ngIf="!loading && !filteredItems.length">
+    <div class="fc-empty-icon">💾</div>
+    <p>{{ statusFilter ? 'No items match filter' : 'No F-Code dongles found' }}</p>
+  </div>
+
+</div>
+
+<!-- ── DETAIL VIEW ─────────────────────────────────────────────────────── -->
+<div class="fc-page" *ngIf="view === 'detail'">
+  <div class="fc-header">
+    <button class="btn-back" (click)="goBack()">{{ t('back') }}</button>
+    <h1 class="fc-title" *ngIf="selectedDongle">
+      💾 Dongle #{{ selectedDongle.idDongle }}
+      <span class="fc-subtitle">{{ selectedDongle.boothName }}</span>
+    </h1>
+  </div>
+
+  <!-- Info cards -->
+  <div class="fc-info-grid" *ngIf="selectedDongle">
+    <div class="fc-info-card">
+      <span class="fc-info-label">{{ t('owner') }}</span>
+      <span class="fc-info-value">{{ selectedDongle.ownerName || '—' }}</span>
+    </div>
+    <div class="fc-info-card">
+      <span class="fc-info-label">{{ t('status') }}</span>
+      <span class="fc-status-pill" [ngClass]="statusClass(selectedDongle.status)">{{ statusLabel(selectedDongle.status) }}</span>
+    </div>
+    <div class="fc-info-card">
+      <span class="fc-info-label">{{ t('daysLeft') }}</span>
+      <span class="fc-info-value" [class.fc-urgent]="selectedDongle.daysLeft !== null && selectedDongle.daysLeft <= 5">
+        {{ selectedDongle.daysLeft !== null ? selectedDongle.daysLeft + 'd' : '—' }}
+      </span>
+    </div>
+    <div class="fc-info-card">
+      <span class="fc-info-label">{{ t('code') }}</span>
+      <span class="fc-info-value fc-code-text" *ngIf="selectedDongle.lastReg?.code">{{ selectedDongle.lastReg.code }}</span>
+      <span class="fc-info-value fc-muted" *ngIf="!selectedDongle.lastReg?.code">—</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="fc-detail-actions">
+    <button class="btn-primary" (click)="openGenerate(selectedDongle)">🔄 {{ t('generate') }}</button>
+    <button class="btn-danger" (click)="resetDongle()">🔒 {{ t('reset') }}</button>
+    <button class="btn-danger" (click)="disableLastCode()" [disabled]="!selectedDongle.lastReg?.id || selectedDongle.lastReg?.disabled">
+      🚫 {{ t('disable') }}
+    </button>
+  </div>
+
+  <!-- Reset result -->
+  <div class="fc-result-box" *ngIf="resetResult">
+    <h3>🔒 {{ t('resetTitle') }}</h3>
+    <p>{{ t('resetConfirm') }}</p>
+    <div class="fc-code-display">
+      <span class="fc-code-big">{{ resetResult.codeReset }}</span>
+      <button class="btn-copy" (click)="copyCode(resetResult.codeReset)">{{ copiedCode ? t('copied') : t('copy') }}</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="fc-section">
+    <h2 class="fc-section-title">📜 {{ t('history') }}</h2>
+    <div class="fc-loading" *ngIf="historyLoading">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3]"></div>
+    </div>
+    <div class="fc-table-wrap" *ngIf="!historyLoading && dongleHistory.length">
+      <table class="fc-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{{ t('code') }}</th>
+            <th>{{ t('puk') }}</th>
+            <th>{{ t('dateEnd') }}</th>
+            <th>{{ t('gracePlays') }}</th>
+            <th>{{ t('generated') }}</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of dongleHistory" [class.fc-row--disabled]="h.disabled">
+            <td class="fc-muted">{{ h.id }}</td>
+            <td class="fc-code-text">{{ h.code || '—' }}</td>
+            <td class="fc-code-text">{{ h.puk || '—' }}</td>
+            <td>{{ formatDate(h.dateEnd) }}</td>
+            <td>{{ h.gracePlays || '—' }}</td>
+            <td class="fc-muted">{{ formatDateTime(h.codeSent) }}</td>
+            <td>
+              <span class="fc-status-pill" [ngClass]="h.disabled ? 'status-expired' : 'status-active'">
+                {{ h.disabled ? 'Disabled' : 'Active' }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="fc-empty-small" *ngIf="!historyLoading && !dongleHistory.length">
+      No history found
+    </div>
+  </div>
+</div>
+
+<!-- ── GENERATE VIEW ─────────────────────────────────────────────────────── -->
+<div class="fc-page" *ngIf="view === 'generate'">
+  <div class="fc-header">
+    <button class="btn-back" (click)="goBack()">{{ t('back') }}</button>
+    <h1 class="fc-title">🆕 {{ t('generateTitle') }}</h1>
+  </div>
+
+  <div class="fc-generate-form" *ngIf="selectedDongle">
+    <div class="fc-form-info">
+      <span class="fc-form-label">{{ t('dongle') }}</span>
+      <span class="fc-form-value">#{{ selectedDongle.idDongle }} — {{ selectedDongle.boothName }}</span>
+    </div>
+
+    <div class="fc-form-group">
+      <label>{{ t('daysLabel') }}</label>
+      <input type="number" [(ngModel)]="genDays" min="1" max="365" />
+    </div>
+
+    <div class="fc-form-group">
+      <label>{{ t('graceLabel') }}</label>
+      <input type="number" [(ngModel)]="genGrace" min="0" max="99" />
+    </div>
+
+    <div class="fc-form-group fc-form-check">
+      <input type="checkbox" [(ngModel)]="genSendEmail" id="sendEmail" />
+      <label for="sendEmail">{{ t('sendEmail') }}</label>
+    </div>
+
+    <button class="btn-primary btn-generate-big" (click)="generateCode()" [disabled]="genLoading">
+      {{ genLoading ? t('generating') : t('generateBtn') }}
+    </button>
+
+    <!-- Result -->
+    <div class="fc-result-box" *ngIf="genResult">
+      <h3>✅ {{ t('success') }}</h3>
+      <div class="fc-code-display">
+        <div class="fc-code-row">
+          <span class="fc-code-label">{{ t('code') }}</span>
+          <span class="fc-code-big">{{ genResult.code }}</span>
+          <button class="btn-copy" (click)="copyCode(genResult.code)">{{ copiedCode ? t('copied') : t('copy') }}</button>
+        </div>
+        <div class="fc-code-row">
+          <span class="fc-code-label">{{ t('puk') }}</span>
+          <span class="fc-code-big">{{ genResult.puk }}</span>
+          <button class="btn-copy" (click)="copyCode(genResult.puk)">{{ copiedCode ? t('copied') : t('copy') }}</button>
+        </div>
+        <div class="fc-code-row">
+          <span class="fc-code-label">{{ t('dateEnd') }}</span>
+          <span class="fc-code-big">{{ formatDate(genResult.dateEnd) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

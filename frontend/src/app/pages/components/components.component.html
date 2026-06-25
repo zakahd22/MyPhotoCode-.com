@@ -1,0 +1,270 @@
+<!-- components.component.html -->
+
+<!-- ── DETAIL VIEW ─────────────────────────────────────────────────────── -->
+<div class="page" *ngIf="selected">
+  <button class="btn-back" (click)="closeDetail()">{{ t('back') }}</button>
+
+  <div class="detail-header">
+    <div>
+      <h1>{{ selected.type.marca }} {{ selected.type.model }}</h1>
+      <span class="td-muted">{{ t('detailHeaderSN') }} {{ selected.serialnumber }}</span>
+    </div>
+    <span class="status-pill" [ngClass]="statusClass(selected.status)">
+      {{ statusLabel(selected.status) }}
+    </span>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <label>{{ t('type') }}</label>
+      <span>{{ selected.type.name }}</span>
+    </div>
+    <div class="info-item">
+      <label>Marca</label>
+      <span>{{ selected.type.marca }}</span>
+    </div>
+    <div class="info-item">
+      <label>Modelo</label>
+      <span>{{ selected.type.model }}</span>
+    </div>
+    <div class="info-item">
+      <label>{{ t('description') }}</label>
+      <span>{{ selected.type.descripcio || '—' }}</span>
+    </div>
+    <div class="info-item">
+      <label>{{ t('entryDate') }}</label>
+      <span>{{ selected.dataEntrada ? (selected.dataEntrada | date:'dd/MM/yyyy') : '—' }}</span>
+    </div>
+    <div class="info-item">
+      <label>{{ t('ownerAssignmentDate') }}</label>
+      <span>{{ selected.dataOwner ? (selected.dataOwner | date:'dd/MM/yyyy') : '—' }}</span>
+    </div>
+    <div class="info-item">
+      <label>{{ t('assignedBooth') }}</label>
+      <!-- ✅ FIX Bug 1: backend devuelve booth (id numérico), no boothName -->
+      <span>{{ selected.booth ?? '—' }}</span>
+    </div>
+    <div class="info-item">
+      <label>{{ t('optional') }}</label>
+      <span>{{ selected.optional ? t('yes') : t('no') }}</span>
+    </div>
+  </div>
+
+  <h3>{{ t('clinicalHistory') }}</h3>
+  <div class="table-card">
+    <table *ngIf="selected.history?.length; else noHistory">
+      <thead>
+        <tr>
+          <th>{{ t('date') }}</th>
+          <th>{{ t('comment') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let h of selected.history">
+          <td class="td-muted td-nowrap">{{ h.date | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ h.comment }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #noHistory>
+      <div class="state-msg">{{ t('noHistory') }}</div>
+    </ng-template>
+  </div>
+</div>
+
+<!-- ── LOADING DETAIL ──────────────────────────────────────────────────── -->
+<div class="state-msg" *ngIf="detailLoading">{{ t('loading') }}</div>
+
+<!-- ── LIST VIEW ──────────────────────────────────────────────────────────── -->
+<div class="page" *ngIf="!selected && !detailLoading">
+
+  <div class="page-header">
+    <div class="header-left">
+      <h1>{{ t('title') }}</h1>
+      <span class="badge-total">{{ total }} {{ t('totalPieces') }}</span>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input
+        type="text"
+        [(ngModel)]="search"
+        (ngModelChange)="onSearch()"
+        [placeholder]="t('searchPlaceholder')"
+      />
+    </div>
+  </div>
+
+  <!-- Stats rápidas -->
+  <div class="stats-row" *ngIf="stats">
+    <div class="stat-chip status-almacen">
+      <span class="stat-num">{{ statCount(0) }}</span> {{ t('warehouse') }}
+    </div>
+    <div class="stat-chip status-instalado">
+      <span class="stat-num">{{ statCount(1) }}</span> {{ t('installed') }}
+    </div>
+    <div class="stat-chip status-baja">
+      <span class="stat-num">{{ statCount(2) }}</span> {{ t('retired') }}
+    </div>
+    <div class="stat-chip status-stock">
+      <span class="stat-num">{{ statCount(3) }}</span> {{ t('stock') }}
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filters-row">
+    <select [(ngModel)]="filterStatus" (ngModelChange)="onFilter()">
+      <option value="">{{ t('allStatuses') }}</option>
+      <option value="0">{{ t('status0') }}</option>
+      <option value="1">{{ t('status1') }}</option>
+      <option value="2">{{ t('status2') }}</option>
+      <option value="3">{{ t('status3') }}</option>
+    </select>
+    <!-- ✅ FIX Bug 3: variable renombrada a 'tp' para no chocar con método t() -->
+    <select [(ngModel)]="filterType" (ngModelChange)="onFilter()">
+      <option value="">{{ t('allTypes') }}</option>
+      <option *ngFor="let tp of types" [value]="tp.id">{{ tp.marca }} {{ tp.model }}</option>
+    </select>
+  </div>
+
+  <!-- ── Add New Component ──────────────────────────────────────────────── -->
+  <div class="add-section">
+
+    <button class="btn-add" *ngIf="!showAddForm" (click)="startAdd()">
+      <span class="btn-add-icon">+</span> {{ t('addNew') }}
+    </button>
+
+    <!-- Formulario expandido -->
+    <div class="add-form-card" *ngIf="showAddForm">
+      <div class="add-form-header">
+        <h3>{{ t('addTitle') }}</h3>
+        <button class="btn-close-form" (click)="cancelAdd()">✕</button>
+      </div>
+
+      <div class="add-form-grid">
+        <div class="form-field">
+          <label>Serial Number (S/N) <span class="required">*</span></label>
+          <input
+            type="text"
+            class="field-input"
+            [(ngModel)]="newComponent.serialnumber"
+            placeholder="ej: 12345678 o 12345678-D80"
+            (keydown.enter)="submitAdd()"
+          />
+          <span class="field-hint">Si hay S/N duplicado de fábrica, añade sufijo: -D80 o -2</span>
+        </div>
+
+        <div class="form-field">
+          <label>Tipo <span class="required">*</span></label>
+          <!-- ✅ FIX Bug 3: variable renombrada a 'tp' -->
+          <select class="field-input" [(ngModel)]="newComponent.type">
+            <option value="">Selecciona un tipo...</option>
+            <option *ngFor="let tp of types" [value]="tp.id">
+              {{ tp.marca }} {{ tp.model }} — {{ tp.type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Estado inicial</label>
+          <select class="field-input" [(ngModel)]="newComponent.status">
+            <option value="0">Almacén</option>
+            <option value="3">Stock</option>
+          </select>
+        </div>
+
+        <div class="form-field form-field-check">
+          <label class="check-label">
+            <input type="checkbox" [(ngModel)]="newComponent.optional" />
+            <span>Componente opcional</span>
+          </label>
+          <span class="field-hint">Marcar si no es obligatorio para el ensamblaje</span>
+        </div>
+      </div>
+
+      <!-- ✅ FIX Bug 2: mensaje de error se limpia al abrir el form (en startAdd) -->
+      <div class="add-form-footer">
+        <div class="add-form-msg">
+          <span class="msg-error" *ngIf="addMsg">⚠ {{ addMsg }}</span>
+        </div>
+        <div class="add-form-actions">
+          <button class="btn-ghost-sm" (click)="cancelAdd()" [disabled]="adding">
+            {{ t('cancel') }}
+          </button>
+          <button
+            class="btn-save"
+            (click)="submitAdd()"
+            [disabled]="adding || !newComponent.serialnumber || !newComponent.type"
+          >
+            <span class="spinner-sm" *ngIf="adding"></span>
+            {{ adding ? t('saving') : t('save') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="state-msg" *ngIf="loading">{{ t('loading') }}</div>
+  <div class="state-msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <!-- Tabla -->
+  <div class="table-card" *ngIf="!loading && !errorMsg">
+    <table>
+      <thead>
+        <tr>
+          <th
+            *ngFor="let col of columns"
+            [class.sortable]="col.sortable"
+            [class.sorted]="sortState.column === col.key"
+            (click)="col.sortable && toggleSort(col.key)"
+          >
+            <div class="th-content">
+              <span>{{
+                col.key === 'serialnumber' ? t('serialNumber') :
+                col.key === 'typeName'     ? t('type') :
+                col.key === 'brandModel'   ? t('brandModel') :
+                col.key === 'status'       ? 'Estado' :
+                col.key === 'boothName'    ? t('assignedBooth') :
+                col.key === 'dataEntrada'  ? t('entryDate') : col.key
+              }}</span>
+              <span class="sort-icon" *ngIf="col.sortable">
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'asc'" viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M7 14l5-5 5 5z"/></svg>
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'desc'" viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                <svg *ngIf="sortState.column !== col.key" viewBox="0 0 24 24" width="12" height="12" class="inactive"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+              </span>
+            </div>
+          </th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of items" class="row-clickable" (click)="openItem(c)">
+          <td><span class="code-chip">{{ c.serialnumber }}</span></td>
+          <td class="td-muted">{{ c.type.name }}</td>
+          <td>{{ c.type.marca }} {{ c.type.model }}</td>
+          <td>
+            <span class="status-pill" [ngClass]="statusClass(c.status)">
+              {{ c.statusLabel }}
+            </span>
+          </td>
+          <td class="td-muted">{{ c.booth ?? '—' }}</td>
+          <td class="td-muted td-nowrap">{{ c.dataEntrada ? (c.dataEntrada | date:'dd/MM/yy') : '—' }}</td>
+          <td>
+            <button class="btn-view" (click)="$event.stopPropagation(); openItem(c)">
+              {{ t('view') }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <button [disabled]="page <= 1" (click)="prevPage()">{{ t('prev') }}</button>
+      <span>{{ page }} / {{ pages }}</span>
+      <button [disabled]="page >= pages" (click)="nextPage()">{{ t('next') }}</button>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,122 @@
+<!-- src/app/pages/finishpb/finishpb.component.html -->
+<div class="page">
+
+  <div class="page-header">
+    <div class="header-left">
+      <h1>Finish PB</h1>
+      <span class="badge-sub">Ensamblaje y control de calidad</span>
+    </div>
+  </div>
+
+  <!-- ── STEP 1: Search ─────────────────────────────────────────────────── -->
+  <div class="card search-card">
+    <h2 class="card-title">1. Buscar máquina en producción</h2>
+    <p class="card-hint">Solo aparecen máquinas en estado de producción (Status 0)</p>
+
+    <div class="search-row">
+      <input
+        type="text"
+        class="input"
+        placeholder="Número de serie (S/N)..."
+        [(ngModel)]="searchSerial"
+        (keydown)="onSearchKeydown($event)"
+      />
+      <button class="btn btn-primary" (click)="search()" [disabled]="searching || !searchSerial.trim()">
+        {{ searching ? 'Buscando...' : 'OK' }}
+      </button>
+    </div>
+
+    <div class="state-msg error" *ngIf="searchError">{{ searchError }}</div>
+  </div>
+
+  <!-- ── STEP 2+3: Booth found ──────────────────────────────────────────── -->
+  <ng-container *ngIf="booth">
+
+    <!-- Booth info -->
+    <div class="card booth-card">
+      <div class="booth-header">
+        <div class="booth-info">
+          <span class="booth-sn">{{ booth.serialnumber }}</span>
+          <span class="booth-name">{{ booth.name }}</span>
+          <span class="booth-type badge-type">Tipo: {{ booth.type }}</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" (click)="resetSearch()">✕ Nueva búsqueda</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: Components ───────────────────────────────────────────── -->
+    <div class="card">
+      <h2 class="card-title">2. Componentes asignados</h2>
+
+      <div class="components-list" *ngIf="booth.components.length; else noComponents">
+        <div class="component-row" *ngFor="let c of booth.components">
+          <div class="component-info">
+            <span class="component-sn">{{ c.serialnumber }}</span>
+            <span class="component-type">{{ c.type.marca }} {{ c.type.model }} — {{ c.type.name }}</span>
+          </div>
+          <button class="btn btn-danger btn-sm" (click)="removeComponent(c.serialnumber)">✕</button>
+        </div>
+      </div>
+      <ng-template #noComponents>
+        <p class="empty-hint">No hay componentes asignados todavía</p>
+      </ng-template>
+
+      <!-- Add component -->
+      <div class="add-component-row">
+        <input
+          type="text"
+          class="input"
+          placeholder="S/N del componente..."
+          [(ngModel)]="newComponentSn"
+          (keydown)="onComponentKeydown($event)"
+        />
+        <button
+          class="btn btn-secondary"
+          (click)="assignComponent()"
+          [disabled]="assigning || !newComponentSn.trim()"
+        >
+          {{ assigning ? 'Añadiendo...' : '+' }}
+        </button>
+      </div>
+
+      <div class="state-msg success" *ngIf="assignMsg">✓ {{ assignMsg }}</div>
+      <div class="state-msg error"   *ngIf="assignError">{{ assignError }}</div>
+    </div>
+
+    <!-- ── STEP 3: Factory Finish Product ──────────────────────────────── -->
+    <div class="card finish-card">
+      <h2 class="card-title">3. Control de calidad y cierre</h2>
+
+      <div class="quality-row">
+        <span class="quality-label">Técnico QC:</span>
+        <button
+          class="btn-quality"
+          [class.selected]="selectedQuality === 'JS'"
+          (click)="selectQuality('JS')"
+        >JS</button>
+        <button
+          class="btn-quality"
+          [class.selected]="selectedQuality === 'JT'"
+          (click)="selectQuality('JT')"
+        >JT</button>
+      </div>
+
+      <button
+        class="btn btn-finish"
+        (click)="finishProduct()"
+        [disabled]="!canFinish || finishing"
+      >
+        {{ finishing ? 'Procesando...' : '🏭 Factory Finish Product' }}
+      </button>
+
+      <p class="finish-hint" *ngIf="!booth.components.length">
+        Añade al menos un componente antes de finalizar
+      </p>
+
+      <div class="state-msg success" *ngIf="finishMsg">✓ {{ finishMsg }}</div>
+      <div class="state-msg error"   *ngIf="finishError">{{ finishError }}</div>
+    </div>
+
+  </ng-container>
+
+</div>

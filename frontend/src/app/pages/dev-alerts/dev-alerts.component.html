@@ -1,0 +1,288 @@
+<!-- c:\Users\Admin\Desktop\Nueva proj\frontend\src\app\pages\dev-alerts\dev-alerts.component.html -->
+
+<!-- ── DASHBOARD VIEW ─────────────────────────────────────────────────── -->
+<div class="da-page" *ngIf="view === 'dashboard'">
+
+  <!-- Header -->
+  <div class="da-header">
+    <div class="da-header-left">
+      <h1 class="da-title">
+        <span class="da-title-icon">🚨</span>
+        Dev Alerts
+      </h1>
+      <span class="da-subtitle" *ngIf="lastRefresh">
+        Updated {{ timeAgo(lastRefresh.toISOString()) }}
+      </span>
+    </div>
+    <div class="da-header-right">
+      <button class="btn-refresh" (click)="loadAlerts()" [disabled]="loading">
+        <span [class.spinning]="loading">↻</span> Refresh
+      </button>
+      <button class="btn-stats" (click)="loadStats()">📊 Stats</button>
+      <button
+        class="btn-autorefresh"
+        [class.active]="autoRefresh"
+        (click)="toggleAutoRefresh()"
+      >
+        {{ autoRefresh ? '⏸ Auto' : '▶ Auto' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="da-error" *ngIf="errorMsg">
+    <span>⚠️</span> {{ errorMsg }}
+    <button (click)="loadAlerts()">Retry</button>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="da-cards" *ngIf="summary">
+    <div class="da-card da-card--danger">
+      <div class="da-card-value">{{ summary.totalActive }}</div>
+      <div class="da-card-label">Active alerts</div>
+    </div>
+    <div class="da-card da-card--warning">
+      <div class="da-card-value">{{ summary.boothsAffected }}</div>
+      <div class="da-card-label">Booths affected</div>
+    </div>
+    <div class="da-card da-card--info">
+      <div class="da-card-value">{{ summary.recentErrors }}</div>
+      <div class="da-card-label">Errors last 24h</div>
+    </div>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div class="da-loading" *ngIf="loading && !activeAlerts.length">
+    <div class="skeleton" *ngFor="let i of [1,2,3,4,5]"></div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="da-filters" *ngIf="activeAlerts.length">
+    <select [(ngModel)]="filterType" class="da-select">
+      <option value="">All types</option>
+      <option *ngFor="let type of uniqueAlertTypes" [value]="type">
+        Alert {{ type }}
+      </option>
+    </select>
+    <span class="da-count">{{ filteredAlerts.length }} alerts</span>
+  </div>
+
+  <!-- Active alerts table -->
+  <div class="da-section" *ngIf="filteredAlerts.length">
+    <h2 class="da-section-title">🔴 Active Alerts</h2>
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead>
+          <tr>
+            <th>Booth</th>
+            <th>Location</th>
+            <th>Owner</th>
+            <th>Type</th>
+            <th>Last connection</th>
+            <th>Ago</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let alert of filteredAlerts" class="da-row">
+            <td>
+              <button class="da-booth-link" (click)="openBooth(alert.boothId)">
+                <span class="da-booth-name">{{ alert.boothName }}</span>
+                <span class="da-booth-serial" *ngIf="alert.boothSerial">{{ alert.boothSerial }}</span>
+              </button>
+            </td>
+            <td class="da-location">{{ alert.boothLocation || '—' }}</td>
+            <td class="da-owner">{{ alert.ownerName || '—' }}</td>
+            <td>
+              <span class="da-badge da-badge--alert">{{ alert.alertLabel }}</span>
+            </td>
+            <td class="da-lastconn" [class.da-lastconn--old]="isOldConnection(alert.lastConn)">
+              {{ formatDate(alert.lastConn) }}
+            </td>
+            <td class="da-ago">{{ timeAgo(alert.alertDate) }}</td>
+            <td>
+              <button class="btn-resolve" (click)="resolveAlert(alert.id)">
+                ✓ Resolve
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent errors -->
+  <div class="da-section" *ngIf="recentErrors.length">
+    <h2 class="da-section-title">⚠️ Errors last 24h</h2>
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead>
+          <tr>
+            <th>Booth</th>
+            <th>Location</th>
+            <th>Owner</th>
+            <th>Error</th>
+            <th>Detail</th>
+            <th>Ago</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let err of recentErrors" class="da-row da-row--error">
+            <td>
+              <button class="da-booth-link" (click)="openBooth(err.boothId)">
+                {{ err.boothName }}
+              </button>
+            </td>
+            <td class="da-location">{{ err.location || '—' }}</td>
+            <td class="da-owner">{{ err.ownerName || '—' }}</td>
+            <td>
+              <span class="da-badge da-badge--error">{{ err.errorLabel }}</span>
+            </td>
+            <td class="da-detail">{{ err.detail || '—' }}</td>
+            <td class="da-ago">{{ timeAgo(err.errorDate) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="da-empty" *ngIf="!loading && !activeAlerts.length && !recentErrors.length && !errorMsg">
+    <div class="da-empty-icon">✅</div>
+    <p>No active alerts</p>
+    <span>All booths are working correctly</span>
+  </div>
+
+</div>
+
+<!-- ── STATS VIEW ──────────────────────────────────────────────────────── -->
+<div class="da-page" *ngIf="view === 'stats'">
+  <div class="da-header">
+    <button class="btn-back" (click)="goBack()">← Back</button>
+    <h1 class="da-title">📊 Error Statistics</h1>
+  </div>
+
+  <div class="da-loading" *ngIf="statsLoading">
+    <div class="skeleton" *ngFor="let i of [1,2,3]"></div>
+  </div>
+
+  <div *ngIf="stats && !statsLoading">
+
+    <!-- Errores por día -->
+    <div class="da-section">
+      <h2 class="da-section-title">Errors last 7 days</h2>
+      <div class="da-chart">
+        <div class="da-bar-row" *ngFor="let d of stats.byDay">
+          <span class="da-bar-label">{{ d.day | date:'dd MMM' }}</span>
+          <div class="da-bar-track">
+            <div class="da-bar-fill" [style.width.%]="(d.total / 50) * 100"></div>
+          </div>
+          <span class="da-bar-value">{{ d.total }}</span>
+        </div>
+        <div class="da-empty" *ngIf="!stats.byDay?.length">No errors in the last 7 days ✅</div>
+      </div>
+    </div>
+
+    <!-- Top cabinas con más errores -->
+    <div class="da-section">
+      <h2 class="da-section-title">Top booths with most errors (30 days)</h2>
+      <div class="da-top-list">
+        <div class="da-top-item" *ngFor="let b of stats.topBooths; let i = index">
+          <span class="da-top-rank">#{{ i + 1 }}</span>
+          <div class="da-top-info">
+            <button class="da-booth-link" (click)="openBooth(b.boothId)">{{ b.boothName }}</button>
+            <span class="da-top-owner">{{ b.ownerName || '—' }} · {{ b.location || '—' }}</span>
+          </div>
+          <div class="da-top-bar-wrap">
+            <div class="da-top-bar">
+              <div class="da-top-bar-fill" [style.width.%]="barPct(b.errorCount)"></div>
+            </div>
+            <span class="da-top-count">{{ b.errorCount }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Distribución por tipo de error -->
+    <div class="da-section">
+      <h2 class="da-section-title">Distribution by error type</h2>
+      <div class="da-error-types">
+        <div class="da-error-type" *ngFor="let e of stats.errorTypes">
+          <span class="da-badge da-badge--error">{{ e.errorLabel }}</span>
+          <span class="da-error-count">{{ e.total | number }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── BOOTH DETAIL VIEW ───────────────────────────────────────────────── -->
+<div class="da-page" *ngIf="view === 'booth'">
+  <div class="da-header">
+    <button class="btn-back" (click) ="goBack()">← Back</button>
+    <h1 class="da-title" *ngIf="selectedBooth">
+      🖥️ {{ selectedBooth.name }}
+      <span class="da-subtitle">{{ selectedBooth.location || '' }}</span>
+    </h1>
+  </div>
+
+  <div class="da-loading" *ngIf="boothLoading">
+    <div class="skeleton" *ngFor="let i of [1,2,3]"></div>
+  </div>
+
+  <div *ngIf="!boothLoading">
+
+    <!-- Booth info -->
+    <div class="da-booth-info" *ngIf="selectedBooth">
+      <div class="da-info-row">
+        <span class="da-info-label">Serial</span>
+        <span>{{ selectedBooth.serialnumber || '—' }}</span>
+      </div>
+      <div class="da-info-row">
+        <span class="da-info-label">Owner</span>
+        <span>{{ selectedBooth.ownerName || '—' }}</span>
+      </div>
+      <div class="da-info-row">
+        <span class="da-info-label">Version</span>
+        <span>{{ selectedBooth.version || '—' }}</span>
+      </div>
+      <div class="da-info-row">
+        <span class="da-info-label">Last connection</span>
+        <span>{{ formatDate(selectedBooth.lastConn) }}</span>
+      </div>
+    </div>
+
+    <!-- Alert history -->
+    <div class="da-section">
+      <h2 class="da-section-title">Alert history</h2>
+      <div *ngIf="boothAlerts.length; else noAlerts">
+        <div class="da-alert-item" *ngFor="let a of boothAlerts">
+          <span class="da-badge" [class.da-badge--alert]="!a.resolved" [class.da-badge--ok]="a.resolved">
+            {{ a.resolved ? '✅' : '🔴' }} {{ a.alertLabel }}
+          </span>
+          <span class="da-ago">{{ formatDate(a.date) }}</span>
+        </div>
+      </div>
+      <ng-template #noAlerts>
+        <p class="da-empty-small">No registered alerts</p>
+      </ng-template>
+    </div>
+
+    <!-- Error history -->
+    <div class="da-section">
+      <h2 class="da-section-title">Recent errors</h2>
+      <div *ngIf="boothErrors.length; else noErrors">
+        <div class="da-alert-item" *ngFor="let e of boothErrors">
+          <span class="da-badge da-badge--error">{{ e.errorLabel }}</span>
+          <span class="da-detail">{{ e.detail || '' }}</span>
+          <span class="da-ago">{{ formatDate(e.date) }}</span>
+        </div>
+      </div>
+      <ng-template #noErrors>
+        <p class="da-empty-small">No recent errors ✅</p>
+      </ng-template>
+    </div>
+
+  </div>
+</div>

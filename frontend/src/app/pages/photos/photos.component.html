@@ -1,0 +1,378 @@
+<!-- src/app/pages/photos/photos.component.html -->
+<div class="photos-page">
+
+  <!-- ── TOP NAV ─────────────────────────────────────────────────────── -->
+  <div class="top-nav">
+    <div class="nav-tabs">
+      <button class="nav-tab" [class.active]="view === 'stats'"  (click)="view = 'stats'; loadStats()">
+        📊 Dashboard
+      </button>
+      <button class="nav-tab" [class.active]="view === 'list'"   (click)="goToList()">
+        🖼️ All Photos
+      </button>
+      <button class="nav-tab" [class.active]="view === 'search'" (click)="goToSearch()">
+        🔍 Search by Code
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- STATS VIEW                                                         -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="view === 'stats'">
+
+    <div class="loading-state" *ngIf="statsLoading">
+      <div class="spinner"></div><p>Loading stats...</p>
+    </div>
+
+    <ng-container *ngIf="stats && !statsLoading">
+
+      <!-- KPI row -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon blue">🖼️</div>
+          <div>
+            <p class="kpi-label">Total photos</p>
+            <p class="kpi-value">{{ stats.totals.total | number }}</p>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon green">✅</div>
+          <div>
+            <p class="kpi-label">Active</p>
+            <p class="kpi-value">{{ stats.totals.active | number }}</p>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon red">🗑️</div>
+          <div>
+            <p class="kpi-label">Deleted (GDPR)</p>
+            <p class="kpi-value">{{ stats.totals.deleted | number }}</p>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon indigo">📅</div>
+          <div>
+            <p class="kpi-label">Last 7 days</p>
+            <p class="kpi-value">{{ stats.totals.last7days | number }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="charts-row">
+
+        <!-- Monthly bar chart -->
+        <div class="chart-card">
+          <h3>Photos by month</h3>
+          <div class="bar-chart">
+            <div class="bar-col" *ngFor="let m of stats.byMonth">
+              <div class="bar-wrap">
+                <div class="bar-fill" [style.height.%]="barPct(m.count)">
+                  <span class="bar-tip">{{ m.count | number }}</span>
+                </div>
+              </div>
+              <span class="bar-lbl">{{ m.month.slice(5) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shares by method -->
+        <div class="chart-card">
+          <h3>Shares by method</h3>
+          <div class="share-list">
+            <div class="share-row" *ngFor="let s of stats.sharesByMethod">
+              <span class="share-icon">{{ shareMethodIcon(s.method) }}</span>
+              <span class="share-label">{{ s.method }}</span>
+              <div class="share-bar-track">
+                <div class="share-bar-fill" [style.width.%]="(s.count / stats.sharesByMethod[0].count) * 100"></div>
+              </div>
+              <span class="share-count">{{ s.count | number }}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Top booths table -->
+      <div class="section-card">
+        <h3>Top 10 booths by photo count</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Booth</th>
+              <th>Location</th>
+              <th>Owner</th>
+              <th>Last 7 days</th>
+              <th>Photos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let b of stats.topBooths; let i = index">
+              <td class="td-rank">{{ i + 1 }}</td>
+              <td class="td-name">{{ b.boothName }}</td>
+              <td class="td-muted">{{ b.location ?? '—' }}</td>
+              <td class="td-muted">{{ b.ownerName ?? '—' }}</td>
+              <td><span class="count-chip">{{ b.last7days | number }}</span></td>
+              <td><span class="count-chip">{{ b.photoCount | number }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </ng-container>
+  </ng-container>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- LIST VIEW                                                          -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="view === 'list'">
+
+    <!-- Filters bar -->
+    <div class="filters-bar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" placeholder="Search by code..." [(ngModel)]="filterCode" (input)="onFilterInput()"/>
+      </div>
+      <input type="date" class="date-input" [(ngModel)]="filterDateFrom" (change)="applyFilters()" placeholder="From"/>
+      <input type="date" class="date-input" [(ngModel)]="filterDateTo"   (change)="applyFilters()" placeholder="To"/>
+      <label class="toggle-label">
+        <input type="checkbox" [(ngModel)]="filterDeleted" (change)="applyFilters()"/>
+        Show deleted
+      </label>
+      <span class="total-badge">{{ total | number }} photos</span>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="listLoading">
+      <div class="spinner"></div><p>Loading photos...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" *ngIf="listError && !listLoading">⚠️ {{ listError }}</div>
+
+    <!-- Table -->
+    <div class="table-card" *ngIf="!listLoading && photos.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Event</th>
+            <th>Booth</th>
+            <th>Owner</th>
+            <th>Taken at</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of photos" class="row-click" (click)="openPhoto(p)">
+            <td><span class="code-chip">{{ p.code }}</span></td>
+            <td class="td-muted">{{ p.eventTitle ?? '—' }}</td>
+            <td class="td-muted">{{ p.boothName ?? '—' }}</td>
+            <td class="td-muted">{{ p.ownerName ?? '—' }}</td>
+            <td class="td-muted">{{ formatDate(p.takenAt) }}</td>
+            <td>
+              <span class="status-chip deleted" *ngIf="p.deleted">Deleted</span>
+              <span class="status-chip active"  *ngIf="!p.deleted">Active</span>
+            </td>
+            <td><button class="btn-view" (click)="$event.stopPropagation(); openPhoto(p)">View</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      <div class="pagination">
+        <button (click)="prevPage()" [disabled]="page <= 1">← Prev</button>
+        <span>Page {{ page }} of {{ pages }}</span>
+        <button (click)="nextPage()" [disabled]="page >= pages">Next →</button>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div class="empty-state" *ngIf="!listLoading && photos.length === 0 && !listError">
+      <p>No photos found with these filters.</p>
+    </div>
+
+  </ng-container>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEARCH BY CODE                                                     -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="view === 'search'">
+
+    <div class="search-hero">
+      <h2>Search by PhotoCode</h2>
+      <p>Enter the code from the printed photo to locate it instantly.</p>
+      <div class="search-big-box" [class.loading]="searchLoading">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          type="text"
+          placeholder="E.g. ABC123"
+          [(ngModel)]="searchCode"
+          (keyup.enter)="doSearch()"
+          autocomplete="off"
+          spellcheck="false"
+          style="text-transform:uppercase"
+        />
+        <button class="btn-search" (click)="doSearch()" [disabled]="searchLoading || !searchCode.trim()">
+          {{ searchLoading ? 'Searching...' : 'Search' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <ng-container *ngIf="searchDone">
+      <p class="search-summary" *ngIf="searchResults.length > 0">
+        Found <strong>{{ searchResults.length }}</strong> result(s) for <strong>"{{ searchCode }}"</strong>
+      </p>
+      <div class="empty-state" *ngIf="searchResults.length === 0">
+        <p>No photos found for code <strong>"{{ searchCode }}"</strong>.</p>
+      </div>
+
+      <div class="table-card" *ngIf="searchResults.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Event</th>
+              <th>Booth</th>
+              <th>Owner</th>
+              <th>Location</th>
+              <th>Taken at</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of searchResults" class="row-click" (click)="openPhoto(r)">
+              <td><span class="code-chip">{{ r.code }}</span></td>
+              <td class="td-muted">{{ r.eventTitle ?? '—' }}</td>
+              <td class="td-muted">{{ r.boothName ?? '—' }}</td>
+              <td class="td-muted">{{ r.ownerName ?? '—' }}</td>
+              <td class="td-muted">{{ r.boothLocation ?? '—' }}</td>
+              <td class="td-muted">{{ formatDate(r.takenAt) }}</td>
+              <td><button class="btn-view" (click)="$event.stopPropagation(); openPhoto(r)">View</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+  </ng-container>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- DETAIL VIEW                                                        -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="view === 'detail'">
+
+    <button class="btn-back" (click)="closeDetail()">← Back</button>
+
+    <div class="loading-state" *ngIf="detailLoading">
+      <div class="spinner"></div><p>Loading photo...</p>
+    </div>
+
+    <ng-container *ngIf="selected && !detailLoading">
+
+      <!-- Header -->
+      <div class="detail-header">
+        <div>
+          <span class="code-chip large">{{ selected.code }}</span>
+          <span class="status-chip deleted" *ngIf="selected.deleted" style="margin-left:12px">DELETED</span>
+          <span class="status-chip active"  *ngIf="!selected.deleted" style="margin-left:12px">Active</span>
+        </div>
+        <div class="detail-actions">
+          <button class="btn-delete" *ngIf="!selected.deleted && !showDeleteConfirm" (click)="confirmDelete()">
+            🗑️ Delete (GDPR)
+          </button>
+          <button class="btn-restore" *ngIf="selected.deleted" (click)="restorePhoto()">
+            ♻️ Restore
+          </button>
+        </div>
+      </div>
+
+      <!-- Delete confirm -->
+      <div class="delete-confirm" *ngIf="showDeleteConfirm">
+        <p>⚠️ This will permanently mark the photo as deleted. Are you sure?</p>
+        <div class="confirm-btns">
+          <button class="btn-cancel"  (click)="cancelDelete()">Cancel</button>
+          <button class="btn-confirm" (click)="executeDelete()" [disabled]="deleteLoading">
+            {{ deleteLoading ? 'Deleting...' : 'Yes, delete' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="delete-msg" *ngIf="deleteMsg">{{ deleteMsg }}</div>
+
+      <!-- Metadata grid -->
+      <div class="meta-grid">
+
+        <!-- Event -->
+        <div class="meta-card" *ngIf="selected.event">
+          <h4>📅 Event</h4>
+          <div class="meta-row"><span>Title</span><strong>{{ selected.event.title ?? '—' }}</strong></div>
+          <div class="meta-row"><span>Code</span><strong>{{ selected.event.code ?? '—' }}</strong></div>
+          <div class="meta-row"><span>Taken at</span><strong>{{ formatDate(selected.takenAt) }}</strong></div>
+        </div>
+
+        <!-- Booth -->
+        <div class="meta-card" *ngIf="selected.booth">
+          <h4>📷 Booth</h4>
+          <div class="meta-row"><span>Name</span><strong>{{ selected.booth.name ?? '—' }}</strong></div>
+          <div class="meta-row"><span>Location</span><strong>{{ selected.booth.location ?? '—' }}</strong></div>
+          <div class="meta-row"><span>Serial</span><strong>{{ selected.booth.serial ?? '—' }}</strong></div>
+          <div class="meta-row"><span>Version</span><strong>{{ selected.booth.version ?? '—' }}</strong></div>
+        </div>
+
+        <!-- Owner -->
+        <div class="meta-card" *ngIf="selected.owner">
+          <h4>👤 Owner</h4>
+          <div class="meta-row"><span>Name</span><strong>{{ selected.owner.name ?? '—' }}</strong></div>
+          <div class="meta-row"><span>Email</span><strong>{{ selected.owner.email ?? '—' }}</strong></div>
+        </div>
+
+      </div>
+
+      <!-- Share history -->
+      <div class="section-card" *ngIf="selected.shares?.length > 0">
+        <h3>Share history ({{ selected.shares.length }})</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Contact</th>
+              <th>Sent at</th>
+              <th>Status</th>
+              <th>Cost</th>
+              <th>Country</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of selected.shares">
+              <td>{{ shareMethodIcon(s.method) }} {{ s.method }}</td>
+              <td class="td-muted">{{ s.contact }}</td>
+              <td class="td-muted">{{ formatDate(s.sentAt) }}</td>
+              <td>
+                <span class="status-chip active"  *ngIf="s.status === 'sent'">Sent</span>
+                <span class="status-chip deleted" *ngIf="s.status === 'failed'">Failed</span>
+                <span class="status-chip"         *ngIf="s.status === 'pending'">Pending</span>
+              </td>
+              <td class="td-muted">{{ s.cost > 0 ? ('$' + s.cost.toFixed(4)) : '—' }}</td>
+              <td class="td-muted">{{ s.country || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="empty-state" *ngIf="!selected.shares?.length">
+        <p>No share history for this photo.</p>
+      </div>
+
+    </ng-container>
+  </ng-container>
+
+</div>

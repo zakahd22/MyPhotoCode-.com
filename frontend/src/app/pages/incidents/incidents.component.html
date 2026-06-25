@@ -1,0 +1,177 @@
+<!-- ── LOADING DETAIL ─────────────────────────────────────────────────── -->
+<div class="state-msg" *ngIf="detailLoading">{{ t('loading') }}</div>
+
+<!-- ── DETAIL VIEW ───────────────────────────────────────────────────── -->
+<div class="page" *ngIf="selected && !detailLoading">
+  <button class="btn-back" (click)="closeDetail()">{{ t('back') }}</button>
+
+  <div class="detail-header">
+    <div>
+      <h1>{{ t('incident') }} #{{ selected.id }}</h1>
+      <span class="td-muted">
+        {{ selected.user }} · {{ selected.datetime | date:'dd/MM/yyyy HH:mm' }}
+        <span *ngIf="selected.boothName"> · 📍 {{ selected.boothName }}</span>
+      </span>
+    </div>
+    <span class="status-pill" [ngClass]="statusClass(selected.status)">
+      {{ selected.statusLabel }}
+    </span>
+  </div>
+
+  <!-- Mensaje original -->
+  <div class="incident-body">
+    <p>{{ selected.coment }}</p>
+  </div>
+
+  <!-- Cambiar estado -->
+  <div class="status-actions">
+    <span class="section-label">{{ t('changeStatus') }}</span>
+    <button class="btn-status nuevo"
+      [class.active]="selected.status === 0"
+      [disabled]="updatingStatus || selected.status === 0"
+      (click)="setStatus(0)">{{ t('status0') }}</button>
+    <button class="btn-status pendiente"
+      [class.active]="selected.status === 1"
+      [disabled]="updatingStatus || selected.status === 1"
+      (click)="setStatus(1)">{{ t('status1') }}</button>
+    <button class="btn-status cerrado"
+      [class.active]="selected.status === 2"
+      [disabled]="updatingStatus || selected.status === 2"
+      (click)="setStatus(2)">{{ t('status2') }}</button>
+  </div>
+
+  <!-- Hilo de comentarios -->
+  <h3>{{ t('conversation') }} ({{ selected.comments?.length ?? 0 }} {{ t('messages') }})</h3>
+  <div class="chat-thread">
+    <div class="chat-empty" *ngIf="!selected.comments?.length">{{ t('noMessages') }}</div>
+    <div class="chat-msg" *ngFor="let c of selected.comments"
+         [class.msg-admin]="c.user === 'superadmin'">
+      <div class="msg-meta">
+        <span class="msg-user">{{ c.user }}</span>
+        <span class="msg-time">{{ c.datetime | date:'dd/MM/yy HH:mm' }}</span>
+      </div>
+      <div class="msg-body">{{ c.coment }}</div>
+    </div>
+  </div>
+
+  <!-- Responder -->
+  <div class="reply-box">
+    <textarea
+      [(ngModel)]="newComment"
+      [placeholder]="t('replyPlaceholder')"
+      rows="3"
+      (keydown.control.enter)="sendComment()">
+    </textarea>
+    <div class="reply-actions">
+      <span class="reply-hint">{{ t('ctrlEnterHint') }}</span>
+      <button class="btn-send"
+        [disabled]="!newComment.trim() || sendingComment"
+        (click)="sendComment()">
+        {{ sendingComment ? t('sending') : t('sendReply') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LIST VIEW ─────────────────────────────────────────────────────── -->
+<div class="page" *ngIf="!selected && !detailLoading">
+
+  <div class="page-header">
+    <div class="header-left">
+      <h1>{{ t('title') }}</h1>
+      <span class="badge-total">{{ total }} {{ t('totalTickets') }}</span>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" [(ngModel)]="search" (ngModelChange)="onSearch()" [placeholder]="t('searchPlaceholder')" />
+    </div>
+  </div>
+
+  <!-- Contadores -->
+  <div class="stats-row">
+    <div class="stat-chip status-nuevo" (click)="filterStatus='0'; onFilter()"> <span class="stat-num">{{ counts.nuevo }}</span> {{ t('new') }} </div>
+    <div class="stat-chip status-pendiente" (click)="filterStatus='1'; onFilter()"> <span class="stat-num">{{ counts.pendiente }}</span> {{ t('pending') }} </div>
+    <div class="stat-chip status-cerrado" (click)="filterStatus='2'; onFilter()"> <span class="stat-num">{{ counts.cerrado }}</span> {{ t('closed') }} </div>
+    <div class="stat-chip stat-all" (click)="filterStatus=''; onFilter()"> <span class="stat-num">{{ total }}</span> {{ t('all') }} </div>
+  </div>
+
+  <!-- Filtro estado -->
+  <div class="filters-row">
+    <select [(ngModel)]="filterStatus" (ngModelChange)="onFilter()">
+      <option value="">{{ t('allStatuses') }}</option>
+      <option value="0">{{ t('status0') }}</option>
+      <option value="1">{{ t('status1') }}</option>
+      <option value="2">{{ t('status2') }}</option>
+    </select>
+  </div>
+
+  <div class="state-msg" *ngIf="loading">{{ t('loading') }}</div>
+  <div class="state-msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <div class="table-card" *ngIf="!loading && !errorMsg">
+    <table>
+      <thead>
+        <tr>
+          <th
+            *ngFor="let col of columns"
+            [class.sortable]="col.sortable"
+            [class.sorted]="sortState.column === col.key"
+            [class.asc]="sortState.column === col.key && sortState.direction === 'asc'"
+            [class.desc]="sortState.column === col.key && sortState.direction === 'desc'"
+            (click)="col.sortable && toggleSort(col.key)"
+          >
+            <div class="th-content">
+              <span>{{ t(col.key === 'id' ? 'id' : col.key === 'status' ? 'status' : col.key === 'boothName' ? 'booth' : col.key === 'user' ? 'user' : col.key === 'coment' ? 'message' : col.key === 'datetime' ? 'date' : col.key === 'commentCount' ? 'msgs' : col.key) }}</span>
+              <span class="sort-icon" *ngIf="col.sortable">
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'asc'" viewBox="0 0 24 24" width="12" height="12">
+                  <path fill="currentColor" d="M7 14l5-5 5 5z"/>
+                </svg>
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'desc'" viewBox="0 0 24 24" width="12" height="12">
+                  <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+                </svg>
+                <svg *ngIf="sortState.column !== col.key" viewBox="0 0 24 24" width="12" height="12" class="inactive">
+                  <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+                </svg>
+              </span>
+            </div>
+          </th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let inc of items" class="row-clickable" (click)="openItem(inc)"
+            [class.row-nuevo]="inc.status === 0">
+          <td class="td-muted">#{{ inc.id }}</td>
+          <td>
+            <span class="status-pill" [ngClass]="statusClass(inc.status)">
+              {{ inc.statusLabel }}
+            </span>
+          </td>
+          <td class="td-muted">{{ inc.boothName ?? '—' }}</td>
+          <td>{{ inc.user }}</td>
+          <td class="td-preview">{{ inc.coment }}</td>
+          <td class="td-muted">{{ inc.datetime | date:'dd/MM/yy HH:mm' }}</td>
+          <td class="td-muted">
+            <span *ngIf="inc.commentCount > 0" class="comment-badge">
+              💬 {{ inc.commentCount }}
+            </span>
+            <span *ngIf="inc.commentCount === 0" class="td-muted">—</span>
+          </td>
+          <td>
+            <button class="btn-view" (click)="$event.stopPropagation(); openItem(inc)">
+              {{ t('open') }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <button [disabled]="page <= 1" (click)="prevPage()">{{ t('prev') }}</button>
+      <span>{{ page }} / {{ pages }}</span>
+      <button [disabled]="page >= pages" (click)="nextPage()">{{ t('next') }}</button>
+    </div>
+  </div>
+
+</div>

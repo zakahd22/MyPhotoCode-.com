@@ -1,0 +1,108 @@
+<!-- src/app/pages/home/home.component.html -->
+<!-- Dashboard interior — Home stats -->
+
+<div class="home-dashboard">
+
+  <!-- Loading -->
+  <div class="state-loading" *ngIf="loading()">
+    <div class="spinner"></div>
+    <p>Loading stats...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="state-error" *ngIf="error() && !loading()">
+    <span class="error-icon">⚠️</span>
+    <p>{{ error() }}</p>
+    <button (click)="loadStats()">Retry</button>
+  </div>
+
+  <!-- Stats -->
+  <ng-container *ngIf="stats() && !loading()">
+
+    <!-- KPI cards row -->
+    <div class="kpi-grid">
+
+      <div class="kpi-card">
+        <div class="kpi-icon kpi-blue">📷</div>
+        <div class="kpi-body">
+          <p class="kpi-label">Total booths</p>
+          <p class="kpi-value">{{ stats()!.totalBooths | number }}</p>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon kpi-green">🟢</div>
+        <div class="kpi-body">
+          <p class="kpi-label">Online now</p>
+          <p class="kpi-value">{{ stats()!.onlineBooths | number }}</p>
+          <p class="kpi-sub">{{ fleetHealth }}% fleet healthy</p>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon kpi-indigo">🖼️</div>
+        <div class="kpi-body">
+          <p class="kpi-label">Photos today</p>
+          <p class="kpi-value">{{ stats()!.photosToday | number }}</p>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon kpi-amber">💰</div>
+        <div class="kpi-body">
+          <p class="kpi-label">Revenue today</p>
+          <p class="kpi-value">€{{ stats()!.revenueToday | number:'1.2-2' }}</p>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-alert" *ngIf="stats()!.openIncidents > 0">
+        <div class="kpi-icon kpi-red">🚨</div>
+        <div class="kpi-body">
+          <p class="kpi-label">Open incidents</p>
+          <p class="kpi-value kpi-value-red">{{ stats()!.openIncidents | number }}</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Fleet health bar -->
+    <div class="health-section">
+      <div class="section-header">
+        <h2>Fleet health</h2>
+        <span class="health-pct" [class.good]="fleetHealth >= 80" [class.warn]="fleetHealth < 80 && fleetHealth >= 50" [class.bad]="fleetHealth < 50">
+          {{ fleetHealth }}%
+        </span>
+      </div>
+      <div class="health-bar-track">
+        <div class="health-bar-fill" [style.width.%]="fleetHealth"
+          [class.fill-good]="fleetHealth >= 80"
+          [class.fill-warn]="fleetHealth < 80 && fleetHealth >= 50"
+          [class.fill-bad]="fleetHealth < 50">
+        </div>
+      </div>
+      <div class="health-legend">
+        <span>{{ stats()!.onlineBooths }} online</span>
+        <span>{{ stats()!.totalBooths - stats()!.onlineBooths }} offline</span>
+      </div>
+    </div>
+
+    <!-- Weekly chart -->
+    <div class="chart-section">
+      <div class="section-header">
+        <h2>Photos — last 7 days</h2>
+      </div>
+      <div class="bar-chart">
+        <div class="bar-col" *ngFor="let d of stats()!.weeklyChart">
+          <div class="bar-wrap">
+            <div class="bar-fill" [style.height.%]="barHeight(d.photos)">
+              <span class="bar-tooltip">{{ d.photos | number }}</span>
+            </div>
+          </div>
+          <span class="bar-label">{{ d.day }}</span>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+
+</div>

@@ -1,0 +1,529 @@
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\booths.routes.ts
+import { Router } from "express";
+import { authenticate, authorizeLevel } from "../middleware/auth";
+import { getBooths, getBoothById } from "../controllers/booths.controller";
+
+const router = Router();
+router.get("/",    authenticate, authorizeLevel(4), getBooths);
+router.get("/:id", authenticate, authorizeLevel(4), getBoothById);
+
+export { router as boothsRouter };
+// components.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getComponents,
+  getComponentStats,
+  getComponentTypes,
+  getComponentBySn,
+  updateComponent,
+  addComponentHistory,
+  createComponent, // ✅ NUEVO
+} from '../controllers/components.controller';
+
+const router = Router();
+
+router.get('/', authenticate, authorize('super', 'manufacturer'), getComponents);
+router.get('/stats',     authenticate, authorize('super', 'manufacturer'), getComponentStats);
+router.get('/types',     authenticate, authorize('super', 'manufacturer'), getComponentTypes);
+router.get('/:sn',       authenticate, authorize('super', 'manufacturer'), getComponentBySn);
+router.post('/',         authenticate, authorize('super', 'manufacturer'), createComponent); // ✅ NUEVO
+router.patch('/:sn',     authenticate, authorize('super', 'manufacturer'), updateComponent);
+router.post('/:sn/history', authenticate, authorize('super', 'manufacturer'), addComponentHistory);
+
+export { router as componentsRouter };
+// src/routes/finishpb.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  searchBoothForFinish,
+  assignComponentToBooth,
+  unassignComponentFromBooth,
+  finishProduct,
+} from '../controllers/finishpb.controller';
+
+const router = Router();
+
+// Solo super y manufacturer hacen ensamblaje de fábrica
+router.use(authenticate);
+router.use(authorize('super', 'manufacturer'));
+
+router.get('/search',                          searchBoothForFinish);
+router.post('/:idBooth/assign-component',       assignComponentToBooth);
+router.delete('/:idBooth/component/:sn',        unassignComponentFromBooth);
+router.post('/:idBooth/finish',                 finishProduct);
+
+export { router as finishPbRouter };
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\dongles.routes.ts
+import { Router } from "express";
+import { authenticate, authorize } from "../middleware/auth";
+import { getDongles, getDongleById } from "../controllers/dongles.controller";
+
+const router = Router();
+router.get("/",    authenticate, authorize("super", "manufacturer"), getDongles);
+router.get("/:id", authenticate, authorize("super", "manufacturer"), getDongleById);
+
+export { router as donglesRouter };
+// incidents.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getIncidents,
+  getIncidentById,
+  updateIncident,
+  addComment,
+} from '../controllers/incidents.controller';
+
+const router = Router();
+
+// ✅ Todos pueden VER (con filtro multitenant en controller)
+router.get('/',                authenticate, authorize('super', 'manufacturer', 'distributor', 'owner', 'consultant'), getIncidents);
+router.get('/:id',             authenticate, authorize('super', 'manufacturer', 'distributor', 'owner', 'consultant'), getIncidentById);
+
+// ✅ Super, Manufacturer, Distributor pueden actualizar (Nivel 1 y 2)
+router.patch('/:id',           authenticate, authorize('super', 'manufacturer', 'distributor'), updateIncident);
+
+// ✅ Todos pueden comentar
+router.post('/:id/comments',   authenticate, authorize('super', 'manufacturer', 'distributor', 'owner', 'consultant'), addComment);
+
+export { router as incidentsRouter };
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\devAlerts.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getActiveAlerts,
+  getBoothAlerts,
+  getAlertStats,
+  resolveAlert,
+} from '../controllers/devAlerts.controller';
+
+const router = Router();
+
+// Solo roles técnicos pueden ver alertas
+router.use(authenticate);
+router.use(authorize('super', 'manufacturer', 'distributor', 'consultant'));
+
+// GET  /api/v2/dev-alerts          → alertas activas + errores recientes
+router.get('/',              getActiveAlerts);
+
+// GET  /api/v2/dev-alerts/stats    → estadísticas por periodo
+router.get('/stats',         getAlertStats);
+
+// GET  /api/v2/dev-alerts/booth/:id → historial de una máquina
+router.get('/booth/:id',     getBoothAlerts);
+
+// POST /api/v2/dev-alerts/resolve/:id → resolver alerta manualmente
+router.post('/resolve/:id',  resolveAlert);
+
+export { router as devAlertsRouter };
+// upgrades.routes.ts — CORREGIDO CON PERMISOS POR ROL
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getUpgrades,
+  getVersions,
+  createVersion,
+  createRule,
+  deleteRule,
+  updateRule,
+  checkUpgrade,
+  downloadUpgrade,
+  confirmUpgrade,
+  getUpgradeStats,
+} from '../controllers/upgrades.controller';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+
+const router = Router();
+
+// Configuración de multer para archivos .exe
+const uploadDir = path.join(process.cwd(), 'uploads', 'upgrades');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname);
+    cb(null, 'upgrade-' + uniqueSuffix + ext);
+  },
+});
+
+const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowed = ['.exe', '.zip', '.msi', '.dll', '.tar', '.gz'];
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (allowed.includes(ext)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only .exe, .zip, .msi, .dll files are allowed'));
+  }
+};
+
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 500 * 1024 * 1024 }, // 500MB máximo
+});
+
+// ── Endpoints públicos (usados por las cabinas) ────────────────────────────
+router.get('/check',     checkUpgrade);     // ?idBooth=X&idDongle=Y&UPGRADEid=Z
+router.get('/download/:idBootDC', downloadUpgrade);
+router.post('/confirm',  confirmUpgrade);
+
+// ── Endpoints protegidos (panel admin) ─────────────────────────────────────
+router.use(authenticate);
+
+// ✅ VER upgrades: Super y Manufacturer
+router.get('/', authorize('super', 'manufacturer'), getUpgrades);
+router.get('/stats', authorize('super', 'manufacturer'), getUpgradeStats);
+router.get('/versions', authorize('super', 'manufacturer'), getVersions);
+
+// ✅ GESTIONAR upgrades: Solo Super y Manufacturer (subir parches, crear reglas)
+router.post('/versions', authorize('super', 'manufacturer'), upload.single('file'), createVersion);
+router.post('/rules', authorize('super', 'manufacturer'), createRule);
+router.put('/rules/:id', authorize('super', 'manufacturer'), updateRule);
+router.delete('/rules/:id', authorize('super', 'manufacturer'), deleteRule);
+
+export { router as upgradesRouter };
+// manuals.routes.ts — CORREGIDO CON PERMISOS POR ROL
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getAllManuals,
+  getManualById,
+  createManual,
+  updateManual,
+  deleteManual,
+  uploadManualItem,
+  deleteManualItem,
+  getBoothsForManual,
+  assignBoothsToManual,
+  removeBoothFromManual,
+  downloadManualItem,
+} from '../controllers/manuals.controller';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+
+const router = Router();
+
+// Configuracion de multer para subida de PDFs
+const uploadDir = path.join(process.cwd(), 'uploads', 'manuals');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname);
+    cb(null, file.fieldname + '-' + uniqueSuffix + ext);
+  },
+});
+
+const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  if (file.mimetype === 'application/pdf' || file.mimetype.startsWith('video/')) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only PDF or video files are allowed'));
+  }
+};
+
+const upload = multer({ storage, fileFilter, limits: { fileSize: 50 * 1024 * 1024 } }); // 50MB
+
+// ── Endpoints públicos (descarga sin auth) ─────────────────────────────────
+router.get('/download/:filename', downloadManualItem);
+
+// ── Endpoints protegidos ────────────────────────────────────────────────────
+router.use(authenticate);
+
+// ✅ VER manuales: Super, Manufacturer, Distributor, Owner (todos pueden descargar)
+router.get('/', authorize('super', 'manufacturer', 'distributor', 'owner', 'consultant'), getAllManuals);
+router.get('/:id', authorize('super', 'manufacturer', 'distributor', 'owner', 'consultant'), getManualById);
+router.get('/:id/booths', authorize('super', 'manufacturer', 'distributor', 'owner', 'consultant'), getBoothsForManual);
+
+// ✅ GESTIONAR manuales: Solo Super y Manufacturer (subir, editar, borrar)
+router.post('/', authorize('super', 'manufacturer'), createManual);
+router.put('/:id', authorize('super', 'manufacturer'), updateManual);
+router.delete('/:id', authorize('super', 'manufacturer'), deleteManual);
+router.post('/:id/items', authorize('super', 'manufacturer'), upload.single('file'), uploadManualItem);
+router.delete('/items/:itemId', authorize('super', 'manufacturer'), deleteManualItem);
+router.post('/:id/booths', authorize('super', 'manufacturer'), assignBoothsToManual);
+router.delete('/:id/booths/:boothId', authorize('super', 'manufacturer'), removeBoothFromManual);
+
+export { router as manualsRouter };
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\templates.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getAllFrames,
+  getFrameById,
+  createFrame,
+  updateFrame,
+  deleteFrame,
+  uploadFrameImage,
+  getAllBackgrounds,
+  getBackgroundById,
+  createBackground,
+  updateBackground,
+  deleteBackground,
+  uploadBackgroundImage,
+  getEventFrames,
+  uploadEventFrame,
+  deleteEventFrame,
+  downloadTemplateFile,
+} from '../controllers/templates.controller';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+
+const router = Router();
+
+const framesDir = path.join(process.cwd(), 'uploads', 'templates', 'frames');
+const backgroundsDir = path.join(process.cwd(), 'uploads', 'templates', 'backgrounds');
+const eventFramesDir = path.join(process.cwd(), 'uploads', 'events_frames');
+
+[framesDir, backgroundsDir, eventFramesDir].forEach(dir => {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+});
+
+const createStorage = (dest: string) => multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, dest),
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname) || '.png';
+    cb(null, file.fieldname + '-' + uniqueSuffix + ext);
+  },
+});
+
+const pngFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  if (file.mimetype === 'image/png' || file.mimetype === 'image/jpeg' || file.mimetype === 'image/jpg') {
+    cb(null, true);
+  } else {
+    cb(new Error('Solo se permiten archivos PNG o JPG'));
+  }
+};
+
+const uploadFrames = multer({ storage: createStorage(framesDir), fileFilter: pngFilter, limits: { fileSize: 10 * 1024 * 1024 } });
+const uploadBackgrounds = multer({ storage: createStorage(backgroundsDir), fileFilter: pngFilter, limits: { fileSize: 10 * 1024 * 1024 } });
+const uploadEventFrames = multer({ storage: createStorage(eventFramesDir), fileFilter: pngFilter, limits: { fileSize: 10 * 1024 * 1024 } });
+
+router.use(authenticate);
+
+// FRAMES (Catalogo - Super Admin)
+router.get('/frames', getAllFrames);
+router.get('/frames/:id', getFrameById);
+router.post('/frames', authorize('super'), createFrame);
+router.put('/frames/:id', authorize('super'), updateFrame);
+router.delete('/frames/:id', authorize('super'), deleteFrame);
+router.post('/frames/:id/image/:imgNum', authorize('super'), uploadFrames.single('file'), uploadFrameImage);
+
+// EVENT BACKGROUNDS (Super Admin + Owner)
+router.get('/backgrounds', getAllBackgrounds);
+router.get('/backgrounds/:id', getBackgroundById);
+router.post('/backgrounds', authorize('super'), createBackground);
+router.put('/backgrounds/:id', authorize('super'), updateBackground);
+router.delete('/backgrounds/:id', authorize('super'), deleteBackground);
+router.post('/backgrounds/:id/image', authorize('super'), uploadBackgrounds.single('file'), uploadBackgroundImage);
+
+// EVENT FRAMES (Marcos especificos de evento - Admin + Owner)
+router.get('/event-frames/:eventId', getEventFrames);
+router.post('/event-frames/:eventId', uploadEventFrames.fields([
+  { name: 'frame', maxCount: 1 },
+  { name: 'collage', maxCount: 1 }
+]), uploadEventFrame);
+router.delete('/event-frames/:id', deleteEventFrame);
+
+// DOWNLOAD
+router.get('/download/:type/:filename', downloadTemplateFile);
+
+export { router as templatesRouter };
+// src/routes/audits.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize, authorizeLevel } from '../middleware/auth';
+import {
+  getAudits,
+  getAuditStats,
+  getBoothAudit,
+  exportAudits,
+} from '../controllers/audits.controller';
+
+const router = Router();
+
+router.use(authenticate);
+// Super Admin, Consultant, Owner, Distributor, Customer pueden ver audits
+router.use(authorizeLevel(6));
+
+router.get('/',          getAudits);
+router.get('/stats',     getAuditStats);
+router.get('/booth/:id', getBoothAudit);
+router.post('/export',   exportAudits);
+
+export { router as auditsRouter };
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\owners.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getOwners,
+  getOwnerById,
+  updateOwner,
+  toggleBan,
+  resetPassword,
+  impersonateOwner,
+  assignBooth,
+  unassignBooth,
+  getOwnerStats,
+} from '../controllers/owners.controller';
+
+const router = Router();
+
+// Todas las rutas requieren autenticación
+router.use(authenticate);
+
+// ✅ FIX: rutas de LECTURA — super, manufacturer, distributor, consultant Y owner
+// (owner solo verá su propia fila, filtrado dentro del controller con
+//  resolveAllowedOwnerId — esta capa de rutas solo decide quién puede ENTRAR,
+//  el controller decide QUÉ ve una vez dentro)
+router.get('/',          authorize('super', 'manufacturer', 'distributor', 'consultant', 'owner'), getOwners);
+router.get('/:id',        authorize('super', 'manufacturer', 'distributor', 'consultant', 'owner'), getOwnerById);
+router.get('/:id/stats',  authorize('super', 'manufacturer', 'distributor', 'consultant', 'owner'), getOwnerStats);
+
+// ✅ NUEVO: UPDATE — owner puede editar su propio perfil, super/distributor cualquiera
+router.patch('/:id',      authorize('super', 'distributor', 'owner'), updateOwner);
+
+// ✅ FIX: rutas ADMINISTRATIVAS — owner explícitamente excluido,
+// coincide con isAdminAction() del controller (solo super/distributor)
+router.patch('/:id/toggle-ban',       authorize('super', 'distributor'), toggleBan);
+router.patch('/:id/reset-password',   authorize('super', 'distributor'), resetPassword);
+router.post('/:id/impersonate',       authorize('super'),                impersonateOwner);
+router.post('/:id/booths',            authorize('super', 'distributor'), assignBooth);
+router.delete('/:id/booths/:idBooth', authorize('super', 'distributor'), unassignBooth);
+
+export { router as ownersRouter };
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\photos.routes.ts
+import { Router } from 'express';
+import { authenticate } from '../middleware/auth';
+import {
+  getPhotos,
+  searchByCode,
+  getPhotoById,
+  deletePhoto,
+  restorePhoto,
+  getPhotoStats,
+} from '../controllers/photos.controller';
+
+const router = Router();
+
+// All routes require authentication
+router.use(authenticate);
+
+// Stats (before /:id to avoid conflict)
+router.get('/stats',        getPhotoStats);
+
+// Search by PhotoCode
+router.get('/search',       searchByCode);
+
+// List with filters
+router.get('/',             getPhotos);
+
+// Detail
+router.get('/:id',          getPhotoById);
+
+// Soft delete (GDPR)
+router.delete('/:id',       deletePhoto);
+
+// Restore
+router.patch('/:id/restore', restorePhoto);
+
+export default router;
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\events.routes.ts
+import { Router } from 'express';
+import { authenticate, authorizeLevel } from '../middleware/auth';
+import {
+  getEvents,
+  getEventById,
+  toggleAvailable,
+  trashEvent,
+  getEventStats,
+} from '../controllers/Events.controller';
+
+const router = Router();
+
+router.use(authenticate);
+router.use(authorizeLevel(6)); // Allow all roles up to consultant level
+
+router.get('/',                    getEvents);
+router.get('/:id',                 getEventById);
+router.get('/:id/stats',           getEventStats);
+router.patch('/:id/toggle-available', toggleAvailable);  // panic button
+router.patch('/:id/trash',         trashEvent);
+
+export default router;
+// c:\Users\Admin\Desktop\Nueva proj\backend\src\routes\emails.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getTemplates,
+  getTemplateById,
+  createTemplate,
+  updateTemplate,
+  deleteTemplate,
+  getLogs,
+  getQuestions,
+  getEmailStats,
+} from '../controllers/emails.controller';
+
+const router = Router();
+router.use(authenticate);
+
+// Stats
+router.get('/stats',            getEmailStats);
+
+// Templates (editor)
+router.get('/templates',        getTemplates);
+router.get('/templates/:id',    getTemplateById);
+router.post('/templates',       authorize('super'), createTemplate);
+router.put('/templates/:id',    authorize('super'), updateTemplate);
+router.delete('/templates/:id', authorize('super'), deleteTemplate);
+
+// Logs de envío (auditoría)
+router.get('/logs',             getLogs);
+
+// Preguntas / soporte
+router.get('/questions',        getQuestions);
+
+export default router;
+// src/routes/fcode.routes.ts
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth';
+import {
+  getFcodeList,
+  getDongleHistory,
+  generateCode,
+  resetDongle,
+  disableCode,
+  getFcodeStats,
+} from '../controllers/fcode.controller';
+
+const router = Router();
+
+// Solo Super Admin puede gestionar F-Codes
+router.use(authenticate);
+router.use(authorize('super'));
+
+router.get('/',          getFcodeList);
+router.get('/stats',     getFcodeStats);
+router.get('/dongle/:id', getDongleHistory);
+router.post('/generate', generateCode);
+router.post('/reset',    resetDongle);
+router.post('/disable',  disableCode);
+
+export { router as fcodeRouter };

@@ -1,0 +1,490 @@
+<!--owners.component.html--> 
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- LIST VIEW — Solo visible para Super, Distributor, Consultant, Manufacturer -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="page" *ngIf="!isOwnerRole() && !selectedOwner && !detailLoading">
+
+  <div class="page-header">
+    <div class="header-left">
+      <h1>{{ t('title') }}</h1>
+      <span class="badge-total">{{ total }} {{ t('totalOwners') }}</span>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" [(ngModel)]="search" (ngModelChange)="onSearch()" [placeholder]="t('search')" />
+    </div>
+  </div>
+
+  <div class="state-msg" *ngIf="loading">{{ t('loading') }}</div>
+  <div class="state-msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <div class="table-card" *ngIf="!loading && !errorMsg">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('code') }}</th>
+          <th>{{ t('name') }}</th>
+          <th>{{ t('email') }}</th>
+          <th>{{ t('booths') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of owners" class="row-clickable" (click)="openOwner(o)">
+          <td><span class="code-chip">{{ o.code || o.id }}</span></td>
+          <td>{{ o.name }}</td>
+          <td class="td-muted">{{ o.App_email || '—' }}</td>
+          <td><span class="badge-num">{{ o.boothCount || 0 }}</span></td>
+          <td>
+            <span class="status-pill" [class.active]="!o.banned" [class.suspended]="o.banned">
+              {{ o.banned ? t('suspended') : t('active') }}
+            </span>
+          </td>
+          <td class="actions-cell">
+            <button class="btn-view" (click)="$event.stopPropagation(); openOwner(o)">
+              {{ t('view') }}
+            </button>
+            <button
+              class="btn-impersonate"
+              *ngIf="auth.hasRole('super')"
+              (click)="$event.stopPropagation(); impersonateOwner(o)"
+              title="{{ t('loginAs') }}">
+              👁️ {{ t('loginAs') }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <button [disabled]="page <= 1" (click)="prevPage()">{{ t('prev') }}</button>
+      <span>{{ page }} {{ t('of') }} {{ pages }} {{ t('pages') }}</span>
+      <button [disabled]="page >= pages" (click)="nextPage()">{{ t('next') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- LOADING DETAIL -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="state-msg" *ngIf="detailLoading">{{ t('loading') }}</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- OWNER SOLO VIEW — "Mi Perfil" (solo para rol Owner) -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="page" *ngIf="isOwnerRole() && !detailLoading">
+  <div class="owner-solo-view">
+    <div class="owner-solo-card">
+      
+      <!-- Header -->
+      <div class="owner-solo-header">
+        <div class="owner-avatar">
+          {{ getOwnerInitials(selectedOwner?.owner?.name || auth.currentUser()?.rental?.name || '') }}
+        </div>
+        <div class="owner-solo-title">
+          <h2>{{ t('myProfile') }}</h2>
+          <p>{{ selectedOwner?.owner?.App_email || auth.currentUser()?.username || '—' }} · {{ selectedOwner?.owner?.code || '—' }}</p>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab" [class.active]="detailTab === 'profile'" (click)="selectTab('profile')">{{ t('profile') }}</button>
+        <button class="tab" [class.active]="detailTab === 'fleet'" (click)="selectTab('fleet')">{{ t('fleet') }}</button>
+        <button class="tab" [class.active]="detailTab === 'performance'" (click)="selectTab('performance')">{{ t('performance') }}</button>
+      </div>
+
+      <!-- ═════════════════════════════════════════════════════════════════ -->
+      <!-- TAB: PROFILE — Owner puede editar su propio perfil -->
+      <!-- ═════════════════════════════════════════════════════════════════ -->
+      <div class="tab-content" *ngIf="detailTab === 'profile'">
+
+        <!-- MODO: SOLO LECTURA -->
+        <div *ngIf="!isEditingProfile">
+          <div class="profile-section">
+            <h4 class="section-title">{{ t('profile') }}</h4>
+            <div class="profile-readonly-grid">
+              <div class="profile-readonly-item">
+                <label>{{ t('name') }}</label>
+                <span>{{ selectedOwner?.owner?.name || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('email') }}</label>
+                <span>{{ selectedOwner?.owner?.App_email || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('code') }}</label>
+                <span>{{ selectedOwner?.owner?.code || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('distributor') }}</label>
+                <span>{{ selectedOwner?.owner?.CLD_DistributorId || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('status') }}</label>
+                <span class="status-text" [class.active]="!selectedOwner?.login?.banned" [class.suspended]="selectedOwner?.login?.banned">
+                  {{ selectedOwner?.login?.banned ? t('suspended') : t('active') }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Address Section -->
+          <div class="profile-section" *ngIf="selectedOwner?.address">
+            <h4 class="section-title">{{ t('address') }}</h4>
+            <div class="profile-readonly-grid">
+              <div class="profile-readonly-item">
+                <label>{{ t('address') }}</label>
+                <span>{{ selectedOwner?.address?.address || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('city') }}</label>
+                <span>{{ selectedOwner?.address?.city || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('state') }}</label>
+                <span>{{ selectedOwner?.address?.state || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('postalCode') }}</label>
+                <span>{{ selectedOwner?.address?.code || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('country') }}</label>
+                <span>{{ selectedOwner?.address?.country || '—' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact Section -->
+          <div class="profile-section" *ngIf="selectedOwner?.address">
+            <h4 class="section-title">{{ t('contact') }}</h4>
+            <div class="profile-readonly-grid">
+              <div class="profile-readonly-item">
+                <label>{{ t('companyName') }}</label>
+                <span>{{ selectedOwner?.address?.CLD_companyName || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('contactName') }}</label>
+                <span>{{ selectedOwner?.address?.CLD_contactName || '—' }}</span>
+              </div>
+              <div class="profile-readonly-item">
+                <label>{{ t('phone') }}</label>
+                <span>{{ selectedOwner?.address?.CLD_phone || '—' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Edit Button -->
+          <div class="profile-actions">
+            <button class="btn-edit-profile" (click)="startEditProfile()">
+              ✏️ {{ t('editProfile') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- MODO: EDICIÓN -->
+        <div *ngIf="isEditingProfile">
+          <form (ngSubmit)="saveProfile()">
+            
+            <!-- Profile Section -->
+            <div class="profile-section">
+              <h4 class="section-title">{{ t('profile') }}</h4>
+              <div class="profile-edit-grid">
+                <div class="profile-edit-item">
+                  <label>{{ t('name') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.name" name="name" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('email') }}</label>
+                  <input type="email" class="input-field" [(ngModel)]="editForm.App_email" name="App_email" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Address Section -->
+            <div class="profile-section">
+              <h4 class="section-title">{{ t('address') }}</h4>
+              <div class="profile-edit-grid">
+                <div class="profile-edit-item full-width">
+                  <label>{{ t('address') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.address" name="address" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('city') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.city" name="city" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('state') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.state" name="state" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('postalCode') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.code" name="code" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('country') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.country" name="country" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Contact Section -->
+            <div class="profile-section">
+              <h4 class="section-title">{{ t('contact') }}</h4>
+              <div class="profile-edit-grid">
+                <div class="profile-edit-item">
+                  <label>{{ t('companyName') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.CLD_companyName" name="CLD_companyName" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('contactName') }}</label>
+                  <input type="text" class="input-field" [(ngModel)]="editForm.CLD_contactName" name="CLD_contactName" />
+                </div>
+                <div class="profile-edit-item">
+                  <label>{{ t('phone') }}</label>
+                  <input type="tel" class="input-field" [(ngModel)]="editForm.CLD_phone" name="CLD_phone" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Error Message -->
+            <div class="msg-error" *ngIf="profileError">{{ profileError }}</div>
+
+            <!-- Save Actions -->
+            <div class="profile-edit-actions">
+              <button type="submit" class="btn-primary" [disabled]="profileSaving">
+                {{ profileSaving ? t('saving') : t('saveProfile') }}
+              </button>
+              <button type="button" class="btn-ghost" (click)="cancelEditProfile()">
+                {{ t('cancel') }}
+              </button>
+              <span class="msg-saved" *ngIf="profileSaved">✓ {{ t('saved') }}</span>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+
+      <!-- ═════════════════════════════════════════════════════════════════ -->
+      <!-- TAB: FLEET -->
+      <!-- ═════════════════════════════════════════════════════════════════ -->
+      <div class="tab-content" *ngIf="detailTab === 'fleet'">
+        <div class="fleet-header">
+          <div class="fleet-kpis">
+            <div class="fleet-kpi">
+              <span class="kpi-num">{{ selectedOwner?.stats?.totalBooths ?? selectedOwner?.booths?.length ?? 0 }}</span>
+              <span class="kpi-label">{{ t('booths') }}</span>
+            </div>
+            <div class="fleet-kpi online">
+              <span class="kpi-num">{{ selectedOwner?.stats?.onlineBooths ?? 0 }}</span>
+              <span class="kpi-label">{{ t('online') }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="booths-list" *ngIf="selectedOwner?.booths?.length">
+          <div class="booth-row" *ngFor="let b of selectedOwner.booths">
+            <span class="booth-dot" [class.online]="isOnline(b.lastConn)"></span>
+            <div class="booth-info">
+              <span class="booth-name">{{ b.name || ('Booth #' + b.idBooth) }}</span>
+              <span class="booth-meta">{{ b.serialnumber || '—' }} · {{ b.location || '—' }}</span>
+            </div>
+            <span class="online-badge" [class.on]="isOnline(b.lastConn)">
+              {{ isOnline(b.lastConn) ? t('online') : t('offline') }}
+            </span>
+          </div>
+        </div>
+        <div class="state-msg" *ngIf="!selectedOwner?.booths?.length">{{ t('noBooths') }}</div>
+      </div>
+
+      <!-- ═════════════════════════════════════════════════════════════════ -->
+      <!-- TAB: PERFORMANCE -->
+      <!-- ═════════════════════════════════════════════════════════════════ -->
+      <div class="tab-content" *ngIf="detailTab === 'performance'">
+        <div class="perf-total" *ngIf="ownerStats">
+          <span class="kpi-num">{{ ownerStats.total ?? 0 | number }}</span>
+          <span class="kpi-label">{{ t('photosMonth') }}</span>
+        </div>
+
+        <div class="bar-chart" *ngIf="ownerStats?.monthly?.length">
+          <div class="bar-group" *ngFor="let m of ownerStats.monthly">
+            <div class="bar-wrap">
+              <div class="bar-fill" [style.height.%]="(m.count / maxBar) * 100">
+                <span class="bar-tooltip">{{ m.count }}</span>
+              </div>
+            </div>
+            <span class="bar-label">{{ m.month }}</span>
+          </div>
+        </div>
+
+        <div class="state-msg" *ngIf="ownerStats && !ownerStats.monthly?.length">
+          {{ t('noBooths') }}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ADMIN DETAIL VIEW — Super, Distributor, Consultant (vista completa) -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="page" *ngIf="!isOwnerRole() && selectedOwner && !detailLoading">
+  <button class="btn-back" (click)="closeDetail()">{{ t('back') }}</button>
+
+  <div class="detail-header">
+    <div>
+      <h1>{{ selectedOwner.owner.name }}</h1>
+      <span class="td-muted">{{ selectedOwner.owner.App_email || '—' }} · {{ selectedOwner.owner.code }}</span>
+    </div>
+    <span class="status-pill" [class.active]="!selectedOwner.login.banned" [class.suspended]="selectedOwner.login.banned">
+      {{ selectedOwner.login.banned ? t('suspended') : t('active') }}
+    </span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab" [class.active]="detailTab === 'profile'" (click)="selectTab('profile')">{{ t('profile') }}</button>
+    <button class="tab" [class.active]="detailTab === 'credentials'" (click)="selectTab('credentials')">{{ t('credentials') }}</button>
+    <button class="tab" [class.active]="detailTab === 'fleet'" (click)="selectTab('fleet')">{{ t('fleet') }}</button>
+    <button class="tab" [class.active]="detailTab === 'performance'" (click)="selectTab('performance')">{{ t('performance') }}</button>
+  </div>
+
+  <!-- TAB: PROFILE (Admin view - solo lectura) -->
+  <div class="tab-content" *ngIf="detailTab === 'profile'">
+    <div class="info-grid">
+      <div class="info-item"><label>{{ t('name') }}</label><span>{{ selectedOwner.owner.name }}</span></div>
+      <div class="info-item"><label>{{ t('email') }}</label><span>{{ selectedOwner.owner.App_email || '—' }}</span></div>
+      <div class="info-item"><label>{{ t('code') }}</label><span>{{ selectedOwner.owner.code }}</span></div>
+      <div class="info-item"><label>{{ t('distributor') }}</label><span>{{ selectedOwner.owner.CLD_DistributorId || '—' }}</span></div>
+      <div class="info-item"><label>{{ t('status') }}</label><span>{{ selectedOwner.login.banned ? t('suspended') : t('active') }}</span></div>
+    </div>
+
+    <div class="impersonate-section" *ngIf="auth.hasRole('super')">
+      <button class="btn-impersonate-large" (click)="impersonateOwner(selectedOwner.owner)">
+        👁️ {{ t('loginAs') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB: CREDENTIALS -->
+  <div class="tab-content" *ngIf="detailTab === 'credentials'">
+    <div class="cred-grid">
+      <div class="cred-card">
+        <div class="cred-card-header">
+          <div class="cred-icon" [class.danger]="selectedOwner.login.banned">
+            {{ selectedOwner.login.banned ? '🔒' : '✅' }}
+          </div>
+          <div>
+            <h4>{{ t('status') }}</h4>
+            <p class="cred-sub">{{ selectedOwner.owner.username }}</p>
+          </div>
+        </div>
+        <p class="cred-status-text" [class.danger]="selectedOwner.login.banned">
+          {{ selectedOwner.login.banned ? t('suspended') : t('active') }}
+        </p>
+        <button
+          class="btn-cred-action"
+          [class.danger]="!selectedOwner.login.banned"
+          [class.success]="selectedOwner.login.banned"
+          (click)="toggleBan()">
+          {{ selectedOwner.login.banned ? t('activate') : t('suspend') }}
+        </button>
+      </div>
+
+      <div class="cred-card">
+        <div class="cred-card-header">
+          <div class="cred-icon">🔑</div>
+          <div>
+            <h4>{{ t('resetPwd') }}</h4>
+            <p class="cred-sub">{{ t('newPwd') }}</p>
+          </div>
+        </div>
+        <div class="cred-pwd-form" *ngIf="!showPwdForm">
+          <button class="btn-cred-action" (click)="showPwdForm = true">
+            {{ t('resetPwd') }}
+          </button>
+        </div>
+        <div class="cred-pwd-form active" *ngIf="showPwdForm">
+          <input type="password" class="input-field" [(ngModel)]="newPassword" [placeholder]="t('newPwd')" />
+          <div class="cred-pwd-actions">
+            <button class="btn-primary" [disabled]="pwdSaving" (click)="submitPassword()">
+              {{ pwdSaving ? t('saving') : t('confirm') }}
+            </button>
+            <button class="btn-ghost" (click)="showPwdForm = false">{{ t('cancel') }}</button>
+          </div>
+          <span class="msg-saved" *ngIf="pwdMsg">✓ {{ pwdMsg }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: FLEET -->
+  <div class="tab-content" *ngIf="detailTab === 'fleet'">
+    <div class="fleet-header">
+      <div class="fleet-kpis">
+        <div class="fleet-kpi">
+          <span class="kpi-num">{{ selectedOwner.stats?.totalBooths ?? selectedOwner.booths?.length ?? 0 }}</span>
+          <span class="kpi-label">{{ t('booths') }}</span>
+        </div>
+        <div class="fleet-kpi online">
+          <span class="kpi-num">{{ selectedOwner.stats?.onlineBooths ?? 0 }}</span>
+          <span class="kpi-label">{{ t('online') }}</span>
+        </div>
+      </div>
+      <button class="btn-secondary" (click)="showAddBooth = !showAddBooth">
+        + {{ t('addBooth') }}
+      </button>
+    </div>
+
+    <div class="add-booth-form" *ngIf="showAddBooth">
+      <input type="text" class="input-field" [(ngModel)]="newBoothId" [placeholder]="t('boothId')" />
+      <button class="btn-primary" [disabled]="boothSaving" (click)="submitAddBooth()">
+        {{ boothSaving ? t('saving') : t('confirm') }}
+      </button>
+      <button class="btn-ghost" (click)="showAddBooth = false">{{ t('cancel') }}</button>
+    </div>
+
+    <div class="booths-list" *ngIf="selectedOwner.booths?.length">
+      <div class="booth-row" *ngFor="let b of selectedOwner.booths">
+        <span class="booth-dot" [class.online]="isOnline(b.lastConn)"></span>
+        <div class="booth-info">
+          <span class="booth-name">{{ b.name || ('Booth #' + b.idBooth) }}</span>
+          <span class="booth-meta">{{ b.serialnumber || '—' }} · {{ b.location || '—' }}</span>
+        </div>
+        <span class="online-badge" [class.on]="isOnline(b.lastConn)">
+          {{ isOnline(b.lastConn) ? t('online') : t('offline') }}
+        </span>
+        <button class="btn-remove" (click)="unassignBooth(b.idBooth)">{{ t('remove') }}</button>
+      </div>
+    </div>
+    <div class="state-msg" *ngIf="!selectedOwner.booths?.length">{{ t('noBooths') }}</div>
+  </div>
+
+  <!-- TAB: PERFORMANCE -->
+  <div class="tab-content" *ngIf="detailTab === 'performance'">
+    <div class="perf-total" *ngIf="ownerStats">
+      <span class="kpi-num">{{ ownerStats.total ?? 0 | number }}</span>
+      <span class="kpi-label">{{ t('photosMonth') }}</span>
+    </div>
+
+    <div class="bar-chart" *ngIf="ownerStats?.monthly?.length">
+      <div class="bar-group" *ngFor="let m of ownerStats.monthly">
+        <div class="bar-wrap">
+          <div class="bar-fill" [style.height.%]="(m.count / maxBar) * 100">
+            <span class="bar-tooltip">{{ m.count }}</span>
+          </div>
+        </div>
+        <span class="bar-label">{{ m.month }}</span>
+      </div>
+    </div>
+
+    <div class="state-msg" *ngIf="ownerStats && !ownerStats.monthly?.length">
+      {{ t('noBooths') }}
+    </div>
+  </div>
+</div>

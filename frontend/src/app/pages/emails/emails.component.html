@@ -1,0 +1,191 @@
+<!-- src/app/pages/emails/emails.component.html -->
+<div class="emails-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1>{{ t('title') }}</h1>
+    </div>
+    <div class="stats-bar" *ngIf="stats">
+      <div class="stat-pill">
+        <span class="stat-label">{{ t('total') }}</span>
+        <span class="stat-value">{{ stats.total | number }}</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">{{ t('today') }}</span>
+        <span class="stat-value">{{ stats.today | number }}</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">{{ t('last7') }}</span>
+        <span class="stat-value">{{ stats.last7days | number }}</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">{{ t('last30') }}</span>
+        <span class="stat-value">{{ stats.last30days | number }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn" [class.active]="activeTab === 'templates'" (click)="setTab('templates')">
+      📝 {{ t('tabTemplates') }}
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'logs'" (click)="setTab('logs')">
+      🕵️ {{ t('tabLogs') }}
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'questions'" (click)="setTab('questions')">
+      📬 {{ t('tabQuestions') }}
+    </button>
+  </div>
+
+  <!-- ══ TEMPLATES ══════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'templates'">
+    <div class="filters-row">
+      <select class="filter-select" [(ngModel)]="filterType" (change)="loadTemplates()">
+        <option value="">{{ t('type') }}: Todos</option>
+        <option value="0">{{ t('typeLabel0') }}</option>
+        <option value="1">{{ t('typeLabel1') }}</option>
+        <option value="2">{{ t('typeLabel2') }}</option>
+      </select>
+      <input class="filter-input" type="number" [(ngModel)]="filterEventId"
+             [placeholder]="t('eventId')" (input)="loadTemplates()" />
+    </div>
+
+    <div class="loading-msg" *ngIf="templatesLoading">{{ t('loading') }}</div>
+    <div class="error-msg"   *ngIf="templatesError">{{ templatesError }}</div>
+
+    <div class="two-col" *ngIf="!templatesLoading">
+
+      <!-- Lista -->
+      <div class="template-list">
+        <div *ngFor="let tpl of templates"
+             class="template-card"
+             [class.active]="selectedTemplate?.id === tpl.id"
+             (click)="openTemplate(tpl)">
+          <div class="tpl-badge" [attr.data-type]="tpl.type">{{ typeLabel(tpl.type) }}</div>
+          <div class="tpl-event">{{ tpl.eventTitle || ('Event #' + tpl.eventId) }}</div>
+          <div class="tpl-preview">{{ tpl.text | slice:0:80 }}…</div>
+        </div>
+        <div class="no-results" *ngIf="!templates.length">{{ t('noResults') }}</div>
+      </div>
+
+      <!-- Detalle -->
+      <div class="template-detail" *ngIf="selectedTemplate">
+        <div class="detail-header">
+          <div>
+            <span class="tpl-badge" [attr.data-type]="selectedTemplate.type">
+              {{ typeLabel(selectedTemplate.type) }}
+            </span>
+            <span class="detail-event">
+              {{ selectedTemplate.eventTitle || ('Event #' + selectedTemplate.eventId) }}
+            </span>
+          </div>
+          <div class="detail-actions">
+            <button class="btn-icon" (click)="startEdit()" *ngIf="!editMode">✏️</button>
+            <button class="btn-icon" (click)="deleteTemplate(selectedTemplate)">🗑️</button>
+            <button class="btn-icon" (click)="closeTemplate()">✕</button>
+          </div>
+        </div>
+
+        <div *ngIf="!editMode" class="html-preview" [innerHTML]="selectedTemplate.text"></div>
+
+        <div *ngIf="editMode">
+          <textarea class="html-editor" [(ngModel)]="editText" rows="20"></textarea>
+          <div class="edit-footer">
+            <span class="saved-msg" *ngIf="savedMsg">{{ savedMsg }}</span>
+            <button class="btn-secondary" (click)="editMode = false">{{ t('cancel') }}</button>
+            <button class="btn-primary" (click)="saveTemplate()" [disabled]="saving">
+              {{ saving ? t('saving') : t('save') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="template-detail placeholder" *ngIf="!selectedTemplate">
+        <p>← Selecciona una plantilla</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LOGS ═══════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'logs'">
+    <div class="filters-row">
+      <input class="filter-input" type="text" [(ngModel)]="logEmail"
+             [placeholder]="t('searchEmail')" (input)="onLogSearch()" />
+      <input class="filter-input" type="number" [(ngModel)]="logEventId"
+             [placeholder]="t('eventId')" (input)="onLogSearch()" />
+      <input class="filter-input" type="date" [(ngModel)]="logDateFrom" (change)="loadLogs()" />
+      <input class="filter-input" type="date" [(ngModel)]="logDateTo"   (change)="loadLogs()" />
+    </div>
+
+    <div class="filter-hint" *ngIf="!logsSearched">🔍 {{ t('filterHint') }}</div>
+    <div class="loading-msg" *ngIf="logsLoading">{{ t('loading') }}</div>
+    <div class="error-msg"   *ngIf="logsError">{{ logsError }}</div>
+
+    <div *ngIf="logsSearched && !logsLoading">
+      <div class="table-meta">{{ logsTotal | number }} {{ t('total') }}</div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>{{ t('email') }}</th>
+              <th>{{ t('eventId') }}</th>
+              <th>{{ t('sentAt') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of logs">
+              <td class="col-id">{{ log.id }}</td>
+              <td class="col-email">{{ log.email }}</td>
+              <td class="col-event">{{ log.eventId }}</td>
+              <td class="col-date">{{ log.sentAt | date:'dd/MM/yy HH:mm' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="no-results" *ngIf="!logs.length">{{ t('noResults') }}</div>
+        <div class="pagination" *ngIf="logsPages > 1">
+          <button class="btn-page" (click)="logsPrev()" [disabled]="logsPage === 1">{{ t('prev') }}</button>
+          <span class="page-info">{{ logsPage }} {{ t('of') }} {{ logsPages }} {{ t('pages') }}</span>
+          <button class="btn-page" (click)="logsNext()" [disabled]="logsPage === logsPages">{{ t('next') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ QUESTIONS ══════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'questions'">
+    <div class="loading-msg" *ngIf="questionsLoading">{{ t('loading') }}</div>
+    <div class="error-msg"   *ngIf="questionsError">{{ questionsError }}</div>
+
+    <div *ngIf="!questionsLoading">
+      <div class="table-meta">{{ questionsTotal | number }} {{ t('total') }}</div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>{{ t('email') }}</th>
+              <th>{{ t('event') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let q of questions">
+              <td class="col-id">{{ q.id }}</td>
+              <td class="col-email">{{ q.email }}</td>
+              <td class="col-event">{{ q.eventTitle || q.eventId }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="no-results" *ngIf="!questions.length">{{ t('noResults') }}</div>
+        <div class="pagination" *ngIf="questionsPages > 1">
+          <button class="btn-page" (click)="qPrev()" [disabled]="questionsPage === 1">{{ t('prev') }}</button>
+          <span class="page-info">{{ questionsPage }} {{ t('of') }} {{ questionsPages }} {{ t('pages') }}</span>
+          <button class="btn-page" (click)="qNext()" [disabled]="questionsPage === questionsPages">{{ t('next') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

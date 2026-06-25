@@ -1,0 +1,78 @@
+<!-- Banner de impersonación — se muestra cuando Super Admin ve como otro usuario -->
+<div class="impersonation-banner" *ngIf="isImpersonating()">
+  <div class="banner-content">
+    <span class="banner-icon">👁️</span>
+    <span class="banner-text">
+      {{ t('impersonating') }} <strong>{{ user()?.username }}</strong> ({{ roleLabel() }})
+    </span>
+    <button class="btn-restore" (click)="backToSuper()">
+      {{ t('backToSuper') }}
+    </button>
+  </div>
+</div>
+
+<div class="dashboard-layout" [class.sidebar-closed]="!sidebarOpen()">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo" *ngIf="sidebarOpen()">
+        <span class="logo-text">MyPhoto<strong>Code</strong></span>
+        <span class="logo-version"></span>
+      </div>
+      <button class="toggle-btn" (click)="toggleSidebar()" [attr.aria-label]="t('toggleSidebar')">
+        <span class="icon">{{ sidebarOpen() ? '◀' : '▶' }}</span>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a
+        *ngFor="let item of menuItems()"
+        class="nav-item"
+        [class.active]="isActive(item.id)"
+        [routerLink]="'/dashboard/' + item.id"
+      >
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-label" *ngIf="sidebarOpen()">{{ tMenu(item.id) }}</span>
+        <span class="nav-badge" *ngIf="item.id === 'incidents' && incidents() > 0">
+          {{ incidents() }}
+        </span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer" *ngIf="sidebarOpen()">
+      <div class="user-info">
+        <div class="user-name">{{ user()?.username }}</div>
+        <div class="user-role">{{ roleLabel() }}</div>
+      </div>
+      <!-- Botón Volver a Super Admin cuando está impersonando -->
+      <button class="btn-back-super" *ngIf="isImpersonating()" (click)="backToSuper()">
+        {{ t('backToSuper') }}
+      </button>
+      <button class="logout-btn" (click)="logout()">{{ t('logout') }}</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="top-bar">
+      <h1 class="page-title">{{ currentPageTitle() }}</h1>
+      <div class="top-bar-right">
+        <div class="lang-toggle">
+          <button [class.active]="lang() === 'en'" (click)="setLang('en')">EN</button>
+          <button [class.active]="lang() === 'es'" (click)="setLang('es')">ES</button>
+        </div>
+        <div class="incident-pill" *ngIf="incidents() > 0">
+          <span class="dot"></span>
+          {{ incidents() }} {{ incidents() > 1 ? t('incidents') : t('incident') }}
+        </div>
+        <span class="username-badge">{{ user()?.username }}</span>
+      </div>
+    </header>
+
+    <section class="content-area">
+      <router-outlet #outlet="outlet"></router-outlet>
+    </section>
+  </main>
+
+</div>

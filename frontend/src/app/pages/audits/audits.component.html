@@ -1,0 +1,293 @@
+<!-- ── DASHBOARD VIEW ─────────────────────────────────────────────────── -->
+<div class="audit-page" *ngIf="view === 'dashboard'">
+
+  <!-- Header -->
+  <div class="audit-header">
+    <div class="audit-header-left">
+      <h1 class="audit-title">
+        <span class="audit-title-icon">🔍</span>
+        {{ t('title') }}
+      </h1>
+      <span class="audit-subtitle">{{ t('subtitle') }}</span>
+    </div>
+    <div class="audit-header-right">
+      <!-- Booth filter (for owners/distributors) -->
+      <select *ngIf="userBooths.length" [(ngModel)]="boothFilter" (ngModelChange)="onBoothChange()" class="audit-select">
+        <option value="">{{ t('allBooths') }}</option>
+        <option *ngFor="let b of userBooths" [value]="b.boothId">
+          {{ b.boothName }} {{ b.serialnumber ? '(' + b.serialnumber + ')' : '' }}
+        </option>
+      </select>
+      <!-- Date filter -->
+      <select [(ngModel)]="filter" (ngModelChange)="onFilterChange()" class="audit-select">
+        <option value="today">{{ t('filterToday') }}</option>
+        <option value="7days">{{ t('filter7days') }}</option>
+        <option value="30days">{{ t('filter30days') }}</option>
+        <option value="thisMonth">{{ t('filterThisMonth') }}</option>
+        <option value="lastMonth">{{ t('filterLastMonth') }}</option>
+        <option value="thisYear">{{ t('filterThisYear') }}</option>
+      </select>
+      <button class="btn-refresh" (click)="fetch()" [disabled]="loading">
+        <span [class.spinning]="loading">↻</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="audit-error" *ngIf="errorMsg">
+    <span>⚠️</span> {{ errorMsg }}
+    <button (click)="fetch()">Retry</button>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div class="audit-loading" *ngIf="loading && !data">
+    <div class="skeleton-card" *ngFor="let i of [1,2,3,4]">
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line short"></div>
+    </div>
+  </div>
+
+  <!-- Cards -->
+  <div class="audit-cards" *ngIf="data?.cards">
+    <div class="audit-card audit-card--revenue">
+      <div class="audit-card-icon">💰</div>
+      <div class="audit-card-value">{{ formatMoney(data.cards.totalRevenue) }}</div>
+      <div class="audit-card-label">{{ t('totalRevenue') }}</div>
+    </div>
+    <div class="audit-card audit-card--sales">
+      <div class="audit-card-icon">🛒</div>
+      <div class="audit-card-value">{{ data.cards.totalSales | number }}</div>
+      <div class="audit-card-label">{{ t('totalSales') }}</div>
+    </div>
+    <div class="audit-card audit-card--sessions">
+      <div class="audit-card-icon">📸</div>
+      <div class="audit-card-value">{{ data.cards.totalSessions | number }}</div>
+      <div class="audit-card-label">{{ t('totalSessions') }}</div>
+    </div>
+    <div class="audit-card audit-card--avg">
+      <div class="audit-card-icon">📊</div>
+      <div class="audit-card-value">{{ formatMoney(data.cards.avgPerSession) }}</div>
+      <div class="audit-card-label">{{ t('avgPerSession') }}</div>
+    </div>
+  </div>
+
+  <!-- Revenue Trend Chart -->
+  <div class="audit-section" *ngIf="data?.dailyRevenue?.length">
+    <h2 class="audit-section-title">📈 {{ t('revenueTrend') }}</h2>
+    <div class="audit-chart">
+      <div class="audit-bar-row" *ngFor="let d of data.dailyRevenue">
+        <span class="audit-bar-label">{{ formatShortDate(d.day) }}</span>
+        <div class="audit-bar-track">
+          <div class="audit-bar-fill" [style.width.%]="barPct(d.revenue)"></div>
+        </div>
+        <span class="audit-bar-value">{{ formatMoney(d.revenue) }}</span>
+        <span class="audit-bar-trans">{{ d.transactions }} tx</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Breakdown -->
+  <div class="audit-section" *ngIf="data?.productBreakdown?.length">
+    <h2 class="audit-section-title">🛍️ {{ t('productBreakdown') }}</h2>
+    <div class="audit-table-wrap">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th>{{ t('product') }}</th>
+            <th>{{ t('material') }}</th>
+            <th>{{ t('qty') }}</th>
+            <th>{{ t('transactions') }}</th>
+            <th>{{ t('revenue') }}</th>
+            <th>%</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of data.productBreakdown" class="audit-row">
+            <td class="audit-product">{{ p.descrProducte || '—' }}</td>
+            <td class="audit-material">{{ p.material || '—' }}</td>
+            <td class="audit-num">{{ p.totalQty | number }}</td>
+            <td class="audit-num">{{ p.totalSales | number }}</td>
+            <td class="audit-revenue">{{ formatMoney(p.totalRevenue) }}</td>
+            <td class="audit-pct">
+              <div class="mini-bar-track">
+                <div class="mini-bar-fill" [style.width.%]="productBarPct(p.totalRevenue)"></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Top Booths -->
+  <div class="audit-section" *ngIf="data?.topBooths?.length">
+    <h2 class="audit-section-title">🏆 {{ t('topBooths') }}</h2>
+    <div class="audit-top-list">
+      <div class="audit-top-item" *ngFor="let b of data.topBooths; let i = index">
+        <span class="audit-top-rank">#{{ i + 1 }}</span>
+        <div class="audit-top-info">
+          <button class="audit-booth-link" (click)="openBooth(b.boothId)">{{ b.boothName }}</button>
+          <span class="audit-top-meta">{{ b.ownerName || '—' }} · {{ b.location || '—' }} · {{ b.serialnumber || '—' }}</span>
+        </div>
+        <div class="audit-top-bar-wrap">
+          <div class="audit-top-bar">
+            <div class="audit-top-bar-fill" [style.width.%]="boothBarPct(b.revenue)"></div>
+          </div>
+          <span class="audit-top-count">{{ formatMoney(b.revenue) }}</span>
+          <span class="audit-top-trans">{{ b.transactions }} tx</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Sales -->
+  <div class="audit-section" *ngIf="data?.recentSales?.length">
+    <h2 class="audit-section-title">📝 {{ t('recentSales') }}</h2>
+    <div class="audit-table-wrap">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th>{{ t('date') }}</th>
+            <th>{{ t('booth') }}</th>
+            <th>{{ t('location') }}</th>
+            <th>{{ t('owner') }}</th>
+            <th>{{ t('amount') }}</th>
+            <th>{{ t('currency') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of data.recentSales" class="audit-row">
+            <td class="audit-date">{{ formatDate(s.when) }}</td>
+            <td>
+              <button class="audit-booth-link" (click)="openBooth(s.boothId)">{{ s.boothName }}</button>
+            </td>
+            <td class="audit-muted">{{ s.location || '—' }}</td>
+            <td class="audit-muted">{{ s.ownerName || '—' }}</td>
+            <td class="audit-revenue">{{ formatMoney(s.money, s.currency) }}</td>
+            <td class="audit-muted">{{ s.currency }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="audit-empty" *ngIf="!loading && data && !data.dailyRevenue?.length && !data.recentSales?.length">
+    <div class="audit-empty-icon">📊</div>
+    <p>{{ t('noData') }}</p>
+  </div>
+
+</div>
+
+<!-- ── BOOTH DETAIL VIEW ───────────────────────────────────────────────── -->
+<div class="audit-page" *ngIf="view === 'booth'">
+  <div class="audit-header">
+    <button class="btn-back" (click)="goBack()">{{ t('back') }}</button>
+    <h1 class="audit-title" *ngIf="selectedBooth">
+      🖥️ {{ selectedBooth.name }}
+      <span class="audit-subtitle">{{ selectedBooth.location || '' }} · {{ selectedBooth.serialnumber || '' }}</span>
+    </h1>
+  </div>
+
+  <div class="audit-loading" *ngIf="boothLoading">
+    <div class="skeleton-card" *ngFor="let i of [1,2,3]">
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line short"></div>
+    </div>
+  </div>
+
+  <div *ngIf="!boothLoading && boothDetail">
+
+    <!-- Summary Cards -->
+    <div class="audit-cards" *ngIf="boothDetail.summary">
+      <div class="audit-card audit-card--revenue">
+        <div class="audit-card-icon">💰</div>
+        <div class="audit-card-value">{{ formatMoney(boothDetail.summary.totalRevenue) }}</div>
+        <div class="audit-card-label">{{ t('totalRevenue') }}</div>
+      </div>
+      <div class="audit-card audit-card--sales">
+        <div class="audit-card-icon">🛒</div>
+        <div class="audit-card-value">{{ boothDetail.summary.totalTransactions | number }}</div>
+        <div class="audit-card-label">{{ t('totalSales') }}</div>
+      </div>
+      <div class="audit-card audit-card--avg">
+        <div class="audit-card-icon">📊</div>
+        <div class="audit-card-value">{{ formatMoney(boothDetail.summary.avgTicket) }}</div>
+        <div class="audit-card-label">{{ t('avgTicket') }}</div>
+      </div>
+      <div class="audit-card audit-card--sessions">
+        <div class="audit-card-icon">📸</div>
+        <div class="audit-card-value">{{ boothDetail.sessions?.length | number }}</div>
+        <div class="audit-card-label">{{ t('sessions') }}</div>
+      </div>
+    </div>
+
+    <!-- Daily Revenue -->
+    <div class="audit-section" *ngIf="boothDetail.dailyRevenue?.length">
+      <h2 class="audit-section-title">📈 {{ t('revenueTrend') }}</h2>
+      <div class="audit-chart">
+        <div class="audit-bar-row" *ngFor="let d of boothDetail.dailyRevenue">
+          <span class="audit-bar-label">{{ formatShortDate(d.day) }}</span>
+          <div class="audit-bar-track">
+            <div class="audit-bar-fill" [style.width.%]="barPct(d.revenue)"></div>
+          </div>
+          <span class="audit-bar-value">{{ formatMoney(d.revenue) }}</span>
+          <span class="audit-bar-trans">{{ d.transactions }} tx</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Breakdown -->
+    <div class="audit-section" *ngIf="boothDetail.productBreakdown?.length">
+      <h2 class="audit-section-title">🛍️ {{ t('productBreakdown') }}</h2>
+      <div class="audit-table-wrap">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>{{ t('product') }}</th>
+              <th>{{ t('material') }}</th>
+              <th>{{ t('qty') }}</th>
+              <th>{{ t('transactions') }}</th>
+              <th>{{ t('revenue') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of boothDetail.productBreakdown" class="audit-row">
+              <td class="audit-product">{{ p.descrProducte || '—' }}</td>
+              <td class="audit-material">{{ p.material || '—' }}</td>
+              <td class="audit-num">{{ p.totalQty | number }}</td>
+              <td class="audit-num">{{ p.totalSales | number }}</td>
+              <td class="audit-revenue">{{ formatMoney(p.totalRevenue) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Sales -->
+    <div class="audit-section" *ngIf="boothDetail.recentSales?.length">
+      <h2 class="audit-section-title">📝 {{ t('recentSales') }}</h2>
+      <div class="audit-table-wrap">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>{{ t('date') }}</th>
+              <th>{{ t('amount') }}</th>
+              <th>{{ t('currency') }}</th>
+              <th>Dongle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of boothDetail.recentSales" class="audit-row">
+              <td class="audit-date">{{ formatDate(s.when) }}</td>
+              <td class="audit-revenue">{{ formatMoney(s.money, s.currency) }}</td>
+              <td class="audit-muted">{{ s.currency }}</td>
+              <td class="audit-muted">{{ s.idDongle }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>

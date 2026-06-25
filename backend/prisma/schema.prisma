@@ -1,0 +1,1145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+
+
+model app_adresspacksipping {
+  idAddress Int     @db.UnsignedTinyInt
+  idPack    Int     @db.UnsignedTinyInt
+  price     Decimal @db.Decimal(9, 2)
+
+  @@id([idAddress, idPack])
+}
+
+model app_alerts {
+  typeAlert Int     @id @db.UnsignedTinyInt
+  label     String  @db.VarChar(30)
+  values    String? @db.VarChar(50)
+  textAlert String? @db.VarChar(50)
+}
+
+model app_bootdc {
+  idBootDC Int    @id @default(autoincrement())
+  textLine String @db.VarChar(100)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_bootdcallowed {
+  id         Int     @id @default(autoincrement())
+  UPGRADEid  String  @db.VarChar(10)
+  idBootDC   Int
+  allowedIds String? @db.VarChar(500)
+  response   String  @db.VarChar(50)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_boothalert {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  idBooth   Int      @db.UnsignedSmallInt
+  typeAlert Int      @db.UnsignedTinyInt
+  when      DateTime @db.DateTime(0)
+  estat     Int      @db.UnsignedTinyInt
+
+  @@index([idBooth], map: "idBooth")
+}
+
+model app_boothalertdef {
+  idBooth   Int    @db.UnsignedSmallInt
+  typeAlert Int    @db.UnsignedTinyInt
+  value     String @db.VarChar(6)
+
+  @@id([idBooth, typeAlert])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_boothbootdc {
+  idBooth          Int
+  idDongle         Int
+  UPGRADEid        String   @db.VarChar(10)
+  idBootDC         Int
+  datetimeUpgCheck DateTime @default(now()) @db.DateTime(0)
+  ok               Int      @default(0)
+
+  @@id([idBooth, idDongle, UPGRADEid, idBootDC])
+}
+
+model app_boothconfigdef {
+  idBooth    Int    @db.UnsignedSmallInt
+  typeConfig Int    @db.UnsignedTinyInt
+  value      String @db.VarChar(6)
+
+  @@id([idBooth, typeConfig])
+}
+
+model app_boothdongle {
+  idBooth   Int       @db.UnsignedInt
+  idDongle  Int       @db.UnsignedInt
+  datetimeS DateTime  @default(dbgenerated("'0000-00-00 00:00:00'")) @db.DateTime(0)
+  datetimeF DateTime? @db.DateTime(0)
+
+  @@id([idBooth, idDongle, datetimeS])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_booths {
+  idBooth                   Int       @id @default(autoincrement()) @db.UnsignedMediumInt
+  estat                     Int       @default(0) @db.TinyInt
+  type                      String    @db.Char(1)
+  owner                     Int       @db.UnsignedSmallInt
+  name                      String    @db.VarChar(50)
+  obs                       String?   @db.VarChar(150)
+  serialnumber              String?   @db.Char(15)
+  location                  String?   @db.VarChar(40)
+  latitude                  Decimal?  @db.Decimal(10, 8)
+  longitude                 Decimal?  @db.Decimal(11, 8)
+  lastConnLocal             DateTime? @db.DateTime(0)
+  lastConn                  DateTime? @db.DateTime(0) 
+  timeZone                  String?   @db.VarChar(30)
+  lastConnZone              DateTime? @db.DateTime(0)
+  alertOffline              Boolean   @default(false)
+  hS                        Int       @default(0) @db.UnsignedTinyInt
+  mS                        Int       @default(0) @db.UnsignedTinyInt
+  hE                        Int       @default(23) @db.UnsignedTinyInt
+  mE                        Int       @default(59) @db.UnsignedTinyInt
+  hmS                       Int       @default(0) @db.UnsignedSmallInt
+  hmE                       Int       @default(2359) @db.UnsignedSmallInt
+  midnight                  Boolean   @default(false)
+  report                    String    @default("none") @db.Char(4)
+  cardReaderSN              String?   @db.Char(20)
+  payPalVendor              String?   @db.VarChar(30)
+  version                   String?   @db.Char(10)
+  CLD_Status                Int       @default(-1) @db.TinyInt 
+  CLD_date_start_production DateTime? @db.DateTime(0)
+  CLD_date_production       DateTime? @db.DateTime(0)
+  CLD_date_sold             DateTime? @db.DateTime(0)
+  CLD_date_tOwner           DateTime? @db.DateTime(0)
+  CLD_ControlQuality        String?   @db.Char(10)
+  CLD_Distributor           Int?     
+  CLD_idType                Int?
+  CLD_subDistributor        Int       @db.UnsignedSmallInt
+  CLD_production            Int?
+  PBtwid                    String?   @db.Char(10)
+
+  @@index([owner], map: "idx_app_booths_owner")
+  @@index([CLD_Distributor, CLD_Status], map: "idx_cld_distributor_status")
+}
+
+model app_config {
+  typeConfig Int     @id @db.UnsignedTinyInt
+  label      String  @db.VarChar(30)
+  values     String? @db.VarChar(50)
+  textConfig String? @db.VarChar(50)
+}
+
+model app_currencies {
+  code     String  @unique(map: "code") @db.VarChar(5)
+  name     String? @db.VarChar(40)
+  position Int     @db.UnsignedTinyInt
+  symbol   String  @db.VarChar(10)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_info {
+  idInfo   BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  when     DateTime  @db.DateTime(0) 
+  idBooth  Int       @db.UnsignedMediumInt
+  idDongle Int       @db.UnsignedSmallInt
+  typeInfo Int       @db.UnsignedSmallInt 
+  money    Decimal?  @db.Decimal(8, 2)
+  money2   Decimal?  @db.Decimal(8, 2)
+  currency String?   @db.Char(3)
+  stock    Int?      @db.UnsignedMediumInt
+  i1       Int?      @db.UnsignedSmallInt
+  i2       Int?      @db.UnsignedMediumInt
+  i3       Int?      @db.UnsignedSmallInt
+  i4       Int?      @db.UnsignedSmallInt
+  i5       Int?      @db.UnsignedSmallInt
+  i6       Int?      @db.UnsignedSmallInt
+  str1     String?   @db.VarChar(40)
+  str2     String?   @db.VarChar(40)
+  PBnew    Int       @default(0) @db.TinyInt
+  in1      Int?      @db.SmallInt
+  in2      Int?      @db.SmallInt
+  in3      Int?      @db.SmallInt
+  in4      Int?      @db.SmallInt
+  in5      Int?      @db.SmallInt
+  in6      Int?      @db.SmallInt
+  in7      Int?      @db.SmallInt
+  in8      Int       @default(1) @db.SmallInt
+  prop     Int?      @db.SmallInt
+  pbs_time DateTime? @db.DateTime(0)
+  db_time  DateTime? @db.DateTime(0)
+
+  @@index([idBooth, when], map: "idx_idBooth_when")
+}
+
+
+
+
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_infodevicemgt {
+  idDM     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  when     DateTime  @db.DateTime(0)
+  idBooth  Int       @db.UnsignedInt
+  idDongle Int       @db.UnsignedInt
+  device   Int       @db.UnsignedInt
+  model    String    @default("") @db.VarChar(50)
+  error    String    @default("") @db.VarChar(50)
+  attempts Int       @default(0)
+  resp     String    @default("") @db.VarChar(500)
+  action   Int       @default(0)
+  ok       Int       @default(0) @db.UnsignedInt
+  sent     Int       @default(0) @db.UnsignedInt
+  pbs_time DateTime? @db.DateTime(0)
+  db_time  DateTime? @db.DateTime(0)
+
+  @@index([idBooth], map: "idBooth")
+  @@index([idDM], map: "idDM")
+  @@index([idBooth, when], map: "idx_booth_when")
+  @@index([when], map: "when")
+}
+
+
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_owneraddress {
+  id              Int     @id @default(autoincrement()) @db.UnsignedSmallInt
+  idOwner         Int     @db.UnsignedSmallInt
+  preference      Int     @db.UnsignedTinyInt
+  address         String? @db.VarChar(50)
+  city            String? @db.VarChar(20)
+  state           String? @db.VarChar(20)
+  code            String? @db.VarChar(20)
+  country         String? @db.VarChar(20)
+  CLD_status      Int?    @default(0)
+  CLD_type        Int     @default(0)
+  CLD_companyName String? @db.VarChar(30)
+  CLD_contactName String? @db.VarChar(30)
+  CLD_phone       String? @db.VarChar(20)
+}
+
+
+
+
+
+
+
+model booth_types {
+  id          BigInt @id @default(autoincrement())
+  char        String @db.VarChar(1)
+  name        String @db.VarChar(100)
+  logo_w      BigInt
+  logo_h      BigInt
+  frames_w    BigInt
+  frames_h    BigInt
+  welcome_w   BigInt
+  welcome_h   BigInt
+  banner_w    BigInt
+  banner_h    BigInt
+  custom_w    BigInt
+  custom_h    BigInt
+  screens     Int    @default(1)
+  CLD_modelSN Int?
+  CLD_lastSN  Int?
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+
+
+model cld_banners {
+  id         Int     @id @default(autoincrement())
+  banner     String  @db.VarChar(50)
+  rental_id  Int
+  banner_url String? @db.VarChar(200)
+}
+
+model cld_boothscomponents {
+  id_typeBooth Int
+  id_component Int
+  quantitat    Int
+  optional     Int @default(0)
+
+  @@id([id_typeBooth, id_component, optional])
+}
+
+model cld_boothtypes {
+  id          Int    @id
+  char        String @db.Char(1)
+  name        String @db.VarChar(50)
+  CLD_modelSN Int
+  CLD_lastSN  Int
+}
+
+model cld_components {
+  serialnumber      String    @db.VarChar(50)
+  type              Int
+  owner             Int?
+  booth             Int?
+  Status            Int
+  distributor       Int?
+  data_entrada      DateTime? @db.Date
+  data_distribuidor DateTime? @db.Date
+  data_owner        DateTime? @db.Date
+  optional          Int       @default(0)
+
+  @@id([serialnumber, type])
+}
+
+model cld_contactes {
+  id         Int    @id @default(autoincrement())
+  preference Int
+  name       String @db.VarChar(20)
+  surnames   String @db.VarChar(60)
+  phone      String @db.VarChar(15)
+  email      String @db.VarChar(60)
+  city       String @db.VarChar(50)
+  rental_id  Int
+  carrec     String @db.VarChar(30)
+}
+
+model cld_distributors {
+  id        Int    @id @default(autoincrement())
+  code      String @db.VarChar(5)
+  Name      String @db.VarChar(30)
+  LOCATION  String @db.VarChar(50)
+  LATITUDE  Float  @db.Float
+  LONGITUDE Float  @db.Float
+}
+
+model cld_emailstext {
+  id    Int    @id @default(autoincrement())
+  event Int
+  type  Int
+  text  String @db.LongText
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model cld_estadistiques_photos {
+  id        Int      @id @default(autoincrement())
+  photo     String   @db.VarChar(15)
+  data      DateTime @db.DateTime(0)
+  type_info Int
+  ip        String   @db.VarChar(18)
+  country   String?  @db.VarChar(50)
+  state     String?  @db.VarChar(50)
+  city      String?  @db.VarChar(50)
+}
+
+model cld_estadistiques_upload {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @unique(map: "date") @db.Date
+  numUpload Int
+}
+
+model cld_event_booths {
+  idBooth Int
+  idEvent Int
+
+  @@id([idBooth, idEvent])
+}
+
+model cld_eventsmanegers {
+  id      Int    @id @default(autoincrement())
+  name    String @db.VarChar(20)
+  surname String @db.VarChar(60)
+  email   String @db.VarChar(50)
+
+  @@index([id], map: "id")
+}
+
+model cld_forgot_pws {
+  id       Int    @id @default(autoincrement())
+  user     Int
+  userType Int
+  code     String @db.VarChar(100)
+  datef    String @db.VarChar(30)
+
+  @@index([id], map: "id")
+}
+
+model cld_historybooth {
+  id      Int      @id @default(autoincrement())
+  comment String   @db.Text
+  data    DateTime @db.DateTime(0)
+  idBooth Int
+  sn      String?  @db.VarChar(15)
+}
+
+model cld_historycomponents {
+  id           Int      @id @default(autoincrement())
+  comment      String   @db.Text
+  data         DateTime @db.DateTime(0)
+  component_sn String   @db.VarChar(20)
+}
+
+model cld_in_aparallament {
+  id         Int      @id @default(autoincrement())
+  code       String   @db.VarChar(20)
+  misatge    String   @db.LongText
+  data       DateTime @db.DateTime(0)
+  gravetat   Int
+  idDongle   Int
+  idOwner    Int
+  idBooth    Int
+  Solucionat Int      @default(0)
+  notes      String   @db.LongText
+}
+
+model cld_inc_coments {
+  id       Int      @id @default(autoincrement())
+  coment   String   @db.LongText
+  incident Int
+  datetime DateTime @db.DateTime(0)
+  user     String   @db.VarChar(20)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model cld_incidents {
+  id       Int      @id @default(autoincrement())
+  idBooth  Int
+  coment   String   @db.LongText
+  datetime DateTime @db.DateTime(0)
+  code     String   @db.VarChar(20)
+  user     String   @db.VarChar(50)
+  status   Int
+}
+
+model cld_login {
+  username String @id @db.VarChar(50)
+  password String @db.VarChar(20)
+  id_user  Int
+  userType Int    @db.SmallInt
+  banned   Int
+}
+
+model cld_ownerconnections {
+  id        Int      @id @default(autoincrement())
+  user      Int
+  type_user Int
+  data      DateTime @db.DateTime(0)
+  pais      String?  @db.VarChar(50)
+  state     String?  @db.VarChar(50)
+  ciutat    String?  @db.VarChar(50)
+}
+
+model cld_productionbooth {
+  id Int
+  sn String @db.VarChar(15)
+
+  @@id([id, sn])
+}
+
+model cld_productions {
+  id           Int      @id @default(autoincrement())
+  boothType    String   @db.VarChar(50)
+  num_products Int
+  startDate    DateTime @db.Date
+  endDate      DateTime @db.Date
+  status       Int
+}
+
+model cld_questions {
+  id              Int     @id @default(autoincrement())
+  question_number Int
+  question        String? @db.VarChar(150)
+  reply1          String? @db.VarChar(150)
+  reply2          String? @db.VarChar(150)
+  r1              Int     @default(0)
+  r2              Int     @default(0)
+  event           Int
+}
+
+model cld_questions_emails {
+  id    Int    @id @default(autoincrement())
+  event Int
+  email String @db.VarChar(60)
+}
+
+model cld_servers {
+  id           Int    @id @default(autoincrement())
+  name         String @db.VarChar(30)
+  absolutePath String @db.VarChar(100)
+  domain       String @db.VarChar(80)
+  ip           String @db.VarChar(20)
+}
+
+model cld_subdistributors {
+  id   Int    @id @default(autoincrement())
+  name String @db.VarChar(60)
+}
+
+model cld_timesbanners {
+  id         Int       @id @default(autoincrement())
+  id_banner  Int
+  start_date DateTime  @db.Date
+  end_date   DateTime? @db.Date
+}
+
+model cld_typecomponents {
+  id          Int     @id @default(autoincrement())
+  type        String  @db.VarChar(30)
+  marca       String  @db.VarChar(30)
+  model       String  @db.VarChar(30)
+  controlable Int
+  descripcio  String? @db.VarChar(50)
+}
+
+model collages {
+  id        BigInt @id @default(autoincrement())
+  title     String @db.VarChar(100)
+  ord       BigInt @default(-1)
+  num_packs Int    @default(1)
+}
+
+model config {
+  id              Int @id @default(autoincrement())
+  months_caducity Int
+}
+
+model event_backgrounds {
+  id        BigInt @id @default(autoincrement())
+  title     String @db.VarChar(100)
+  image_url String @db.VarChar(100)
+  align_x   String @db.VarChar(20)
+  align_y   String @db.VarChar(20)
+  color     String @db.VarChar(6)
+  repeat    String @db.VarChar(20)
+  rental_id BigInt @default(0)
+}
+
+model event_frame {
+  id       Int     @id @default(autoincrement())
+  id_event String? @db.VarChar(11)
+  frame    String  @db.VarChar(255)
+  collage  String  @db.VarChar(255)
+
+  @@index([id_event], map: "id_event")
+}
+
+model events {
+  id                 BigInt    @id @default(autoincrement())
+  rental_id          BigInt
+  start_date         BigInt
+  title              String    @default("Untitled") @db.VarChar(100)
+  background_id      BigInt    @default(0)
+  CLD_banner         Int       @default(0)
+  CLD_banner_URL     String?   @db.VarChar(200)
+  private            BigInt    @default(1)
+  autocreated        BigInt    @default(1)
+  ftp_folder_id      BigInt
+  available          BigInt    @default(1)
+  CLD_invitedName    String?   @db.VarChar(60)
+  CLD_invitedEmail   String?   @db.VarChar(60)
+  CLD_SecurityCode   String?   @db.VarChar(13)
+  CLD_eventManegerId Int?
+  CLD_date_lastPhoto DateTime? @db.Date
+  hashtag            String?   @db.LongText
+  checked            Int?
+  compressed         Int?
+  trashed            Int?
+  newServer          Int       @default(0)
+  duplicat           Int
+  copiat_a           Int
+  lastCompressed     Int?
+
+  @@index([id], map: "id")
+  @@index([id, rental_id], map: "idx_events_id_rental")
+  @@index([rental_id, id], map: "idx_rental_photos")
+  @@index([rental_id], map: "rental_id")
+  @@index([rental_id], map: "rental_id_2")
+}
+
+model facebookusers {
+  token                  String    @id @db.VarChar(20)
+  fb_access_token        String?   @db.Text
+  fb_name                String?   @db.VarChar(50)
+  id_pb                  Int?
+  total_photos           Int?      @default(0)
+  last_photo             String?   @db.VarChar(50)
+  all_photos_served      Boolean?  @default(false)
+  last_downloaded_photos Int?      @default(0)
+  num_photos             Int?      @default(6)
+  game_code              String    @db.VarChar(20)
+  start_time             DateTime? @default(now()) @db.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model fcode_dongle {
+  idDongle  Int       @id @db.UnsignedSmallInt
+  startDate DateTime? @default(now()) @db.Timestamp(0)
+  allowTest Int       @default(1) @db.UnsignedTinyInt
+  codeAct   String?   @db.VarChar(5)
+  dateAct   DateTime? @db.DateTime(0)
+  idPB      Int?      @db.UnsignedSmallInt
+  codeReset String?   @db.VarChar(5)
+}
+
+model fcode_reg {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  idDongle   Int       @db.UnsignedSmallInt
+  dateEnd    DateTime? @db.Date
+  gracePlays Int?      @db.UnsignedTinyInt
+  code       String?   @db.VarChar(5)
+  puk        String?   @db.VarChar(5)
+  codeSent   DateTime? @db.DateTime(0)
+  pukSent    DateTime? @db.DateTime(0)
+  disabled   Int       @default(0) @db.UnsignedTinyInt
+}
+
+model frames {
+  id        BigInt @id @default(autoincrement())
+  title     String @db.VarChar(100)
+  img1      BigInt
+  img2      BigInt
+  img3      BigInt
+  img4      BigInt
+  ord       BigInt @default(-1)
+  num_packs Int    @default(1)
+}
+
+model ftp_folders {
+  id       BigInt @id @default(autoincrement())
+  host     String @db.VarChar(100)
+  path     String @db.VarChar(100)
+  user     String @db.VarChar(100)
+  password String @db.VarChar(100)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model gestor {
+  id         Int       @id @default(autoincrement())
+  code       String    @db.TinyText
+  method     Int       @db.TinyInt
+  contact    String    @db.Text
+  timestamp  DateTime  @default(now()) @db.Timestamp(0)
+  state      Int       @db.TinyInt
+  last       DateTime? @db.Timestamp(0)
+  error      String?   @db.Text
+  versioPB   String    @db.Text
+  idb        Int?
+  vist       Int?
+  token      String    @db.VarChar(10)
+  cost       Decimal   @default(0.0000) @db.Decimal(9, 4)
+  price_unit String    @default("USD") @db.VarChar(4)
+  ISOCountry String    @default("") @db.VarChar(4)
+  prefix     String    @default("") @db.VarChar(5)
+  owner      Int       @default(0) @db.SmallInt
+  idBooth    Int       @default(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model gestor_old {
+  id         Int       @id @default(autoincrement())
+  code       String    @db.TinyText
+  method     Int       @db.TinyInt
+  contact    String    @db.Text
+  timestamp  DateTime  @default(now()) @db.Timestamp(0)
+  state      Int       @db.TinyInt
+  last       DateTime? @db.Timestamp(0)
+  error      String?   @db.Text
+  versioPB   String    @db.Text
+  idb        Int?
+  vist       Int?
+  token      String    @db.VarChar(10)
+  cost       Decimal   @default(0.0000) @db.Decimal(9, 4)
+  price_unit String    @default("USD") @db.VarChar(4)
+  ISOCountry String    @default("") @db.VarChar(4)
+  prefix     String    @default("") @db.VarChar(5)
+  owner      Int       @default(0) @db.SmallInt
+  idBooth    Int       @default(0)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model instagramphotoviewed {
+  id             String   @db.VarChar(20)
+  numPrint       Int?
+  numCount       Int?
+  word           String   @db.VarChar(45)
+  path           String?  @db.VarChar(200)
+  downloadDate   DateTime @default(now()) @db.DateTime(0)
+  pais           String   @db.VarChar(45)
+  numLikes       Int?
+  downloaded     Int?     @default(0)
+  photoText      String?  @db.LongText
+  type           String   @default("username") @db.VarChar(45)
+  fbid           String   @default("0") @db.VarChar(50)
+  reportVerified Int      @default(0)
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model instagramreportedphotos {
+  id         String   @db.VarChar(20)
+  mt         String?  @db.VarChar(200)
+  reportDate DateTime @default(now()) @db.DateTime(0)
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model instagramsuggestions {
+  word         String   @db.VarChar(45)
+  type         String   @default("hashtag") @db.VarChar(45)
+  numCount     Int      @default(0)
+  numPrint     Int      @default(0)
+  numFollowers Int?     @default(0)
+  pais         String   @default("") @db.VarChar(45)
+  isVerified   Int      @default(0)
+  fbid         String   @default("0") @db.VarChar(50)
+  insert_date  DateTime @default(now()) @db.Timestamp(0)
+
+  @@ignore
+}
+
+model instagramusers {
+  token                  String    @id @db.VarChar(20)
+  fb_access_token        String?   @db.Text
+  fb_name                String?   @db.VarChar(50)
+  id_pb                  Int?
+  total_photos           Int?      @default(0)
+  last_photo             String?   @db.VarChar(50)
+  all_photos_served      Boolean?  @default(false)
+  last_downloaded_photos Int?      @default(0)
+  num_photos             Int?      @default(6)
+  game_code              String    @db.VarChar(20)
+  start_time             DateTime? @default(now()) @db.Timestamp(0)
+  type                   String    @default("username") @db.VarChar(45)
+}
+
+model manuals {
+  id      Int     @id @unique(map: "id") @default(autoincrement())
+  name    String? @db.VarChar(100)
+  version String? @db.VarChar(20)
+}
+
+model manualsbooths {
+  id        Int @id @default(autoincrement())
+  booth_id  Int
+  manual_id Int
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model manualsitems {
+  id        Int               @id @default(autoincrement())
+  manual_id Int
+  type      manualsitems_type
+  data      String            @db.Text
+  desc      String?           @db.VarChar(255)
+}
+
+model mtr_info {
+  idMtr      Int     @id @db.UnsignedInt
+  MtrDescr   String? @db.VarChar(50)
+  MtrUrl     String? @db.VarChar(50)
+  MtrControl String? @db.VarChar(20)
+}
+
+model mtr_orders {
+  idOrder     Int      @id @default(autoincrement()) @db.UnsignedInt
+  idPB        Int      @db.UnsignedInt
+  idMtrOrder  Int      @db.UnsignedInt
+  idMtr       Int      @db.UnsignedInt
+  totalMtr    Decimal  @db.Decimal(9, 2)
+  when        DateTime @db.DateTime(0)
+  total       Decimal  @db.Decimal(9, 2)
+  currency    String?  @db.VarChar(5)
+  MtrDescr    String?  @db.VarChar(50)
+  MtrControl  String   @db.VarChar(20)
+  fpag        Int      @default(1) @db.TinyInt
+  fpagcontrol String?  @db.VarChar(20)
+  fpagn       Int      @default(0) @db.TinyInt
+  fpagstatus  Int      @default(0) @db.TinyInt
+}
+
+model pay_print_dongle {
+  idDongle  Int       @id
+  startDate DateTime? @db.DateTime(0)
+  minStock  Int
+  quantitat Int
+  preu      Int
+  saldo     Int       @default(0)
+}
+
+model pay_print_order {
+  idOrder         Int       @id @default(autoincrement())
+  idDongle        Int
+  idOwner         Int
+  quantitat       Int
+  preu            Int
+  proposedDate    DateTime  @db.DateTime(0)
+  validatedDate   DateTime? @db.DateTime(0)
+  reportedDate    DateTime? @db.DateTime(0)
+  commissionDate  DateTime? @db.DateTime(0)
+  CLD_Distributor Int?
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model pay_print_sessions {
+  idDongle  Int
+  startDate DateTime @db.DateTime(0)
+  prints    Int
+
+  @@ignore
+}
+
+model photo_files {
+  id         Int       @id @default(autoincrement())
+  photoId    Int?
+  ServerId   Int?
+  name       String?   @db.VarChar(150)
+  path       String?   @db.VarChar(200)
+  fileType   String?   @db.VarChar(20)
+  fileSize   Int?
+  photobooth String?   @db.VarChar(20)
+  dongle     String?   @db.VarChar(20)
+  date       DateTime? @db.DateTime(0)
+  mirrored   Boolean   @default(false)
+
+  @@index([photoId], map: "photoId")
+}
+
+model photos {
+  id              BigInt    @id @default(autoincrement())
+  code            String    @db.VarChar(10)
+  event_id        BigInt
+  booth_id        BigInt
+  flag            BigInt    @default(0)
+  Appusr_datetime DateTime? @db.DateTime(0)
+  CLD_pDelete     Int       @default(1)
+  pbs_id          Int       @default(0)
+
+  @@index([Appusr_datetime], map: "Appusr_datetime")
+  @@index([booth_id], map: "booth_id")
+  @@index([code], map: "code")
+  @@index([event_id], map: "event_id")
+  @@index([Appusr_datetime], map: "idx_appusr_datetime")
+  @@index([booth_id, Appusr_datetime, event_id], map: "idx_booth_datetime_event")
+  @@index([booth_id, Appusr_datetime, event_id], map: "idx_optimize_query")
+  @@index([booth_id, event_id, Appusr_datetime], map: "idx_optimized_query")
+  @@index([pbs_id, Appusr_datetime], map: "idx_pbs_id_appusr_datetime")
+}
+
+model registre_emails {
+  id       BigInt   @id @default(autoincrement())
+  email    String   @db.VarChar(100)
+  event_id String   @db.VarChar(100)
+  fecha    DateTime @default(now()) @db.Timestamp(0)
+}
+
+model rentals {
+  id                  BigInt    @id @default(autoincrement())
+  code                String    @db.VarChar(10)
+  name                String    @db.VarChar(100)
+  username            String    @db.VarChar(50)
+  password            String    @db.VarChar(50)
+  App_email           String?   @db.VarChar(50)
+  CLD_DistributorId   Int?
+  token_Sec           String?   @unique(map: "token_Sec") @db.VarChar(32)
+  token_SecDate       DateTime? @db.Timestamp(0)
+  ValidatedAlertEmail Boolean   @default(false)
+
+  @@index([name], map: "idx_name")
+  @@index([username], map: "idx_username")
+}
+
+model sat_answers {
+  id           Int    @id @default(autoincrement())
+  answer       String @db.LongText
+  question_id  Int
+  nextQuestion Int
+  nextSolution Int
+}
+
+model sat_firstquestion {
+  boothType   String @id @db.Char(3)
+  question_id Int
+}
+
+model sat_media {
+  id       Int    @id @default(autoincrement())
+  tipo     Int
+  ruta     String @db.VarChar(100)
+  question Int
+  solution Int?
+}
+
+model sat_problems {
+  id             Int      @id @default(autoincrement())
+  propietari     Int
+  comment        String   @db.LongText
+  solved         Int
+  booth_id       Int?
+  boothType      String   @db.Char(1)
+  dataTiempo     DateTime @db.DateTime(0)
+  solution       Int
+  solution_text2 String?  @db.LongText
+  info           String?  @db.LongText
+
+  @@index([id], map: "id")
+}
+
+model sat_problemsquestions {
+  id                  Int @id @default(autoincrement())
+  problem_id          Int
+  questionSolution_id Int
+  questionOrSolution  Int
+  answer_id           Int
+}
+
+model sat_questions {
+  id       Int    @id @default(autoincrement())
+  question String @db.LongText
+  type     Int
+}
+
+model sat_solutions {
+  id           Int    @id @default(autoincrement())
+  solution     String @db.LongText
+  nextQuestion Int
+}
+
+model shp_address {
+  id      Int     @id @default(autoincrement())
+  Street  String  @db.Text
+  Number  String  @db.VarChar(10)
+  City    String  @db.VarChar(50)
+  State   String  @db.VarChar(50)
+  Country String  @db.VarChar(50)
+  Floor   String? @db.VarChar(10)
+  zip     String  @db.VarChar(10)
+}
+
+model shp_caracteristiques {
+  id       Int    @id @default(autoincrement())
+  nom      String @db.VarChar(50)
+  producte Int
+  style    String @db.VarChar(10)
+  code     String @db.VarChar(2)
+}
+
+model shp_ch_options {
+  id     Int    @id @default(autoincrement())
+  code   String @db.VarChar(3)
+  info   String @db.VarChar(15)
+  name   String @db.VarChar(20)
+  caract Int
+}
+
+model shp_cm_pr_ch {
+  id_cp     Int
+  caract    String @db.VarChar(30)
+  valor     String @db.VarChar(30)
+  codevalor String @db.VarChar(5)
+
+  @@id([id_cp, caract])
+  @@index([id_cp, caract], map: "id_cp")
+  @@index([id_cp, caract], map: "id_cp_2")
+}
+
+model shp_comandes {
+  id       Int      @id @default(autoincrement())
+  n2       Int
+  address  Int?
+  contact  Int?
+  impostos Int?
+  estat    Int
+  currency String?  @db.VarChar(2)
+  shop     Int
+  fecha    DateTime @db.DateTime(0)
+  printed  Int      @default(0)
+}
+
+model shp_comandes_products {
+  id        Int    @id @default(autoincrement())
+  comanda   Int
+  producte  Int
+  qty       Int
+  preu      Float
+  photoCode String @db.VarChar(12)
+}
+
+model shp_contacts {
+  id        Int    @id @default(autoincrement())
+  Name      String @db.VarChar(25)
+  Last_Name String @db.VarChar(50)
+  Phone     String @db.VarChar(15)
+  email     String @db.VarChar(254)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model shp_currency {
+  id          Int
+  symbol_html String @db.VarChar(8)
+  symbol      String @db.VarChar(5)
+  paypal_code String @db.VarChar(3)
+
+  @@ignore
+}
+
+model shp_products {
+  id         Int     @id @default(autoincrement())
+  code       String  @db.VarChar(6)
+  name       String  @db.VarChar(30)
+  preu       Float
+  shop       Int
+  descripcio String  @db.LongText
+  style      String? @db.LongText
+  style2     String? @db.LongText
+  stripV     Int
+  stripH     Int
+  p1015      Int
+  shipping   Int
+}
+
+model shp_shops {
+  id       Int    @id @default(autoincrement())
+  zone     Int
+  currency Int
+  symbol   String @db.VarChar(1)
+  impostos Int
+}
+
+model temporal {
+  id       Int      @id @default(autoincrement())
+  idinfo   BigInt
+  when     DateTime @db.DateTime(0)
+  typeInfo Int      @db.SmallInt
+  str2     String?  @db.VarChar(50)
+}
+
+model usbs {
+  id              BigInt @id @default(autoincrement())
+  rental_id       BigInt
+  creation_date   BigInt
+  title           String @db.VarChar(100)
+  boothtype_char  String @db.VarChar(1)
+  event_id        BigInt
+  logo            BigInt
+  text            String @db.VarChar(100)
+  bgmusic         BigInt
+  frame1          BigInt @default(0)
+  frame2          BigInt @default(0)
+  frame3          BigInt @default(0)
+  frame4          BigInt @default(0)
+  frame5          BigInt @default(0)
+  frame6          BigInt @default(0)
+  frame7          BigInt @default(0)
+  frame8          BigInt @default(0)
+  frame9          BigInt @default(0)
+  frame10         BigInt @default(0)
+  frame11         BigInt @default(0)
+  frame12         BigInt @default(0)
+  welcome_type    String @default("Custom") @db.VarChar(100)
+  welcome         Int    @default(0)
+  welcome1        Int    @default(0)
+  welcome2        Int    @default(0)
+  welcome3        Int    @default(0)
+  welcome4        Int    @default(0)
+  welcome5        Int    @default(0)
+  welcome6        Int    @default(0)
+  welcome7        Int    @default(0)
+  welcome8        Int    @default(0)
+  welcome9        Int    @default(0)
+  welcome10       Int    @default(0)
+  bye_type        String @default("Custom") @db.VarChar(100)
+  bye             Int    @default(0)
+  bye1            Int    @default(0)
+  bye2            Int    @default(0)
+  bye3            Int    @default(0)
+  bye4            Int    @default(0)
+  bye5            Int    @default(0)
+  bye6            Int    @default(0)
+  bye7            Int    @default(0)
+  bye8            Int    @default(0)
+  bye9            Int    @default(0)
+  bye10           Int    @default(0)
+  banner          Int    @default(0)
+  custom1         Int    @default(0)
+  custom2         Int    @default(0)
+  custom3         Int    @default(0)
+  custom4         Int    @default(0)
+  custom5         Int    @default(0)
+  custom6         Int    @default(0)
+  custom7         Int    @default(0)
+  custom8         Int    @default(0)
+  custom9         Int    @default(0)
+  custom10        Int    @default(0)
+  custom11        Int    @default(0)
+  custom12        Int    @default(0)
+  available       Int    @default(1)
+  CLD_idTypeBooth Int?
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model view_eventinfo {
+  EventID             Int @db.TinyInt
+  RentalID            Int @db.TinyInt
+  EventTitle          Int @db.TinyInt
+  EventNumPhotos      Int @db.TinyInt
+  EventStatus         Int @db.TinyInt
+  EventNumEmails      Int @db.TinyInt
+  EventStartDate      Int @db.TinyInt
+  EventLastPhoto      Int @db.TinyInt
+  EventHastag         Int @db.TinyInt
+  EventManagerInName  Int @db.TinyInt
+  EventManagerInEmail Int @db.TinyInt
+  EventManagerInSC    Int @db.TinyInt
+  EventManagerVName   Int @db.TinyInt
+  EventManagerVEmail  Int @db.TinyInt
+  EventPrivate        Int @db.TinyInt
+  EventTrashed        Int @db.TinyInt
+  EventNewServer      Int @db.TinyInt
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model view_photos {
+  numPhotos Int @db.TinyInt
+  event_id  Int @db.TinyInt
+
+  @@ignore
+}
+
+enum manualsitems_type {
+  pdf
+  video
+  youtube
+}
+
+model app_sales {
+  idSales         BigInt    @id @default(autoincrement())
+  when            DateTime  @db.DateTime(0)
+  idBooth         Int
+  idDongle        Int
+  playCode        String    @db.VarChar(15)
+  idProducte      Int?
+  descrProducte   String?   @db.VarChar(50)
+  material        String?   @db.VarChar(15)
+  quantity        Int?
+  money           Decimal?  @db.Decimal(9, 2)
+
+  @@index([idBooth, when], map: "idx_app_sales_booth_when")
+}
+
+model app_sessions {
+  id        BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  idBooth   Int       @db.UnsignedSmallInt
+  idDongle  Int       @db.UnsignedSmallInt
+  start     DateTime  @db.DateTime(0)
+  last      DateTime  @db.DateTime(0)
+
+  @@index([idBooth, start], map: "idx_app_sessions_booth_start")
+}

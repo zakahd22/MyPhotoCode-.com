@@ -1,0 +1,256 @@
+<!-- ── LIST VIEW ────────────────────────────────────────────────────────── -->
+<div class="upg-page" *ngIf="view === 'list'">
+
+  <!-- Header -->
+  <div class="upg-header">
+    <div class="upg-header-left">
+      <h1 class="upg-title">
+        <span class="upg-title-icon">🚀</span>
+        {{ t('title') }}
+      </h1>
+      <span class="upg-subtitle">{{ t('subtitle') }}</span>
+    </div>
+    <div class="upg-header-right">
+      <button class="btn-primary" (click)="view = 'newVersion'">➕ {{ t('newVersion') }}</button>
+      <button class="btn-primary btn-secondary" (click)="view = 'newRule'">📋 {{ t('newRule') }}</button>
+      <button class="btn-refresh" (click)="fetch()" [disabled]="loading">
+        <span [class.spinning]="loading">↻</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="upg-error" *ngIf="errorMsg">
+    <span>⚠️</span> {{ errorMsg }}
+    <button (click)="fetch()">Retry</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="upg-stats" *ngIf="stats">
+    <div class="upg-stat">
+      <div class="upg-stat-value">{{ stats.totalVersions | number }}</div>
+      <div class="upg-stat-label">{{ t('versions') }}</div>
+    </div>
+    <div class="upg-stat">
+      <div class="upg-stat-value">{{ stats.totalRules | number }}</div>
+      <div class="upg-stat-label">{{ t('rules') }}</div>
+    </div>
+    <div class="upg-stat">
+      <div class="upg-stat-value">{{ stats.totalChecks | number }}</div>
+      <div class="upg-stat-label">Checks</div>
+    </div>
+    <div class="upg-stat upg-stat--pending">
+      <div class="upg-stat-value">{{ stats.pendingUpdates | number }}</div>
+      <div class="upg-stat-label">{{ t('pending') }}</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="upg-tabs">
+    <button class="upg-tab" [class.active]="activeTab === 'versions'" (click)="setTab('versions')">{{ t('versions') }}</button>
+    <button class="upg-tab" [class.active]="activeTab === 'rules'" (click)="setTab('rules')">{{ t('rules') }}</button>
+    <button class="upg-tab" [class.active]="activeTab === 'booths'" (click)="setTab('booths')">{{ t('booths') }}</button>
+  </div>
+
+  <!-- Versions Tab -->
+  <div class="upg-tab-content" *ngIf="activeTab === 'versions'">
+    <div class="upg-table-wrap" *ngIf="data.versions?.length">
+      <table class="upg-table">
+        <thead><tr><th>ID</th><th>{{ t('versionName') }}</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let v of data.versions" class="upg-row">
+            <td class="upg-muted">{{ v.idBootDC }}</td>
+            <td class="upg-version-name">{{ v.textLine }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="upg-empty" *ngIf="!data.versions?.length">
+      <div class="upg-empty-icon">📦</div>
+      <p>{{ t('noData') }}</p>
+    </div>
+  </div>
+
+  <!-- Rules Tab -->
+  <div class="upg-tab-content" *ngIf="activeTab === 'rules'">
+    <div class="upg-table-wrap" *ngIf="data.rules?.length">
+      <table class="upg-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>{{ t('fromVersion') }}</th>
+            <th>{{ t('toVersion') }}</th>
+            <th>Canary</th>
+            <th>{{ t('response') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of data.rules" class="upg-row">
+            <td class="upg-muted">{{ r.id }}</td>
+            <td><span class="upg-badge">{{ r.UPGRADEid }}</span></td>
+            <td>{{ r.versionName || r.idBootDC }}</td>
+            <td>
+              <span class="upg-canary" *ngIf="isCanary(r)">🐤 {{ r.allowedIds }}</span>
+              <span class="upg-muted" *ngIf="!isCanary(r)">All</span>
+            </td>
+            <td class="upg-code-text">{{ r.response }}</td>
+            <td class="upg-actions">
+              <button class="btn-action btn-edit" (click)="startEditRule(r)">{{ t('edit') }}</button>
+              <button class="btn-action btn-delete" (click)="deleteRule(r.id)">{{ t('delete') }}</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="upg-empty" *ngIf="!data.rules?.length">
+      <div class="upg-empty-icon">📋</div>
+      <p>{{ t('noData') }}</p>
+    </div>
+  </div>
+
+  <!-- Booths Tab -->
+  <div class="upg-tab-content" *ngIf="activeTab === 'booths'">
+    <div class="upg-table-wrap" *ngIf="data.booths?.length">
+      <table class="upg-table">
+        <thead>
+          <tr>
+            <th>{{ t('booth') }}</th>
+            <th>{{ t('currentVersion') }}</th>
+            <th>{{ t('lastCheck') }}</th>
+            <th>{{ t('status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let b of data.booths" class="upg-row">
+            <td>
+              <span class="upg-booth">{{ b.boothName }}</span>
+              <span class="upg-serial" *ngIf="b.serialnumber">{{ b.serialnumber }}</span>
+            </td>
+            <td><span class="upg-badge">{{ b.currentVersion }}</span></td>
+            <td class="upg-muted">{{ timeAgo(b.lastCheck) }}</td>
+            <td>
+              <span class="upg-status-pill" [class.status-ok]="b.ok === 1" [class.status-pending]="b.ok === 0">
+                {{ b.ok === 1 ? t('ok') : t('pending') }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="upg-empty" *ngIf="!data.booths?.length">
+      <div class="upg-empty-icon">📷</div>
+      <p>{{ t('noData') }}</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── NEW VERSION VIEW ─────────────────────────────────────────────────── -->
+<div class="upg-page" *ngIf="view === 'newVersion'">
+  <div class="upg-header">
+    <button class="btn-back" (click)="view = 'list'">{{ t('back') }}</button>
+    <h1 class="upg-title">📦 {{ t('newVersion') }}</h1>
+  </div>
+
+  <div class="upg-form">
+    <div class="upg-form-group">
+      <label>{{ t('versionName') }}</label>
+      <input type="text" [(ngModel)]="newVersionName" placeholder="e.g. NG-v5.0 Build 9550" />
+    </div>
+
+    <div class="upg-form-group">
+      <label>{{ t('uploadFile') }}</label>
+      <div
+        class="upg-dropzone"
+        [class.upg-dropzone--active]="selectedFile"
+        (drop)="onFileDrop($event)"
+        (dragover)="onDragOver($event)"
+        (click)="fileInput.click()"
+      >
+        <input #fileInput type="file" hidden (change)="onFileSelected($event)" accept=".exe,.zip,.msi,.dll" />
+        <div class="upg-dropzone-content" *ngIf="!selectedFile">
+          <span class="upg-dropzone-icon">📤</span>
+          <p>{{ t('dragDrop') }}</p>
+          <span class="upg-dropzone-hint">.exe, .zip, .msi (max 500MB)</span>
+        </div>
+        <div class="upg-file-selected" *ngIf="selectedFile">
+          <span class="upg-file-icon">📄</span>
+          <div class="upg-file-info">
+            <span class="upg-file-name">{{ selectedFile.name }}</span>
+            <span class="upg-file-size">{{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB</span>
+          </div>
+          <button class="upg-file-remove" (click)="removeFile(); $event.stopPropagation()">✕</button>
+        </div>
+      </div>
+      <div class="upg-form-error" *ngIf="uploadError">{{ uploadError }}</div>
+    </div>
+
+    <button class="btn-primary btn-big" (click)="createVersion()" [disabled]="uploadLoading || !newVersionName.trim()">
+      {{ uploadLoading ? t('creating') : t('create') }}
+    </button>
+  </div>
+</div>
+
+<!-- ── NEW RULE VIEW ────────────────────────────────────────────────────── -->
+<div class="upg-page" *ngIf="view === 'newRule'">
+  <div class="upg-header">
+    <button class="btn-back" (click)="view = 'list'">{{ t('back') }}</button>
+    <h1 class="upg-title">📋 {{ t('newRule') }}</h1>
+  </div>
+
+  <div class="upg-form">
+    <div class="upg-form-group">
+      <label>{{ t('fromVersion') }}</label>
+      <input type="text" [(ngModel)]="ruleFromVersion" placeholder="Bv4.0" />
+    </div>
+
+    <div class="upg-form-group">
+      <label>{{ t('toVersion') }}</label>
+      <select [(ngModel)]="ruleToVersion">
+        <option [value]="null">-- Select --</option>
+        <option *ngFor="let v of data.versions" [value]="v.idBootDC">{{ v.textLine }} (ID: {{ v.idBootDC }})</option>
+      </select>
+    </div>
+
+    <div class="upg-form-group">
+      <label>{{ t('allowedIds') }}</label>
+      <input type="text" [(ngModel)]="ruleAllowedIds" placeholder="123,456,789" />
+      <span class="upg-form-hint">{{ t('allowedIdsHelp') }}</span>
+    </div>
+
+    <div class="upg-form-group">
+      <label>{{ t('response') }}</label>
+      <input type="text" [(ngModel)]="ruleResponse" placeholder="ok#upgB401ng9550#7" />
+      <span class="upg-form-hint">{{ t('responseHelp') }}</span>
+    </div>
+
+    <button class="btn-primary btn-big" (click)="createRule()" [disabled]="ruleLoading || !ruleFromVersion.trim() || !ruleToVersion || !ruleResponse.trim()">
+      {{ ruleLoading ? t('creating') : t('create') }}
+    </button>
+  </div>
+</div>
+
+<!-- ── EDIT RULE MODAL ──────────────────────────────────────────────────── -->
+<div class="upg-modal-overlay" *ngIf="editingRule" (click)="cancelEditRule()">
+  <div class="upg-modal" (click)="$event.stopPropagation()">
+    <h3>✏️ {{ t('edit') }} Rule #{{ editingRule.id }}</h3>
+
+    <div class="upg-form-group">
+      <label>{{ t('allowedIds') }}</label>
+      <input type="text" [(ngModel)]="editAllowedIds" placeholder="123,456,789" />
+    </div>
+
+    <div class="upg-form-group">
+      <label>{{ t('response') }}</label>
+      <input type="text" [(ngModel)]="editResponse" placeholder="ok#upgB401ng9550#7" />
+    </div>
+
+    <div class="upg-modal-actions">
+      <button class="btn-secondary" (click)="cancelEditRule()">{{ t('cancel') }}</button>
+      <button class="btn-primary" (click)="saveEditRule()" [disabled]="editLoading">
+        {{ editLoading ? t('creating') : t('save') }}
+      </button>
+    </div>
+  </div>
+</div>

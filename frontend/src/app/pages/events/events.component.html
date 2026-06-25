@@ -1,0 +1,222 @@
+
+<div class="events-page" *ngIf="!selected">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1>{{ t('title') }}</h1>
+      <span class="badge-total">{{ total }} {{ t('total') }}</span>
+    </div>
+    <div class="header-right">
+      <!-- Filter tabs -->
+      <div class="filter-tabs">
+        <button [class.active]="filter === ''"  (click)="setFilter('')">{{ t('all') }}</button>
+        <button [class.active]="filter === '1'" (click)="setFilter('1')">{{ t('visible') }}</button>
+        <button [class.active]="filter === '0'" (click)="setFilter('0')">{{ t('hidden') }}</button>
+      </div>
+      <!-- Search -->
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input
+          type="text"
+          [(ngModel)]="search"
+          (ngModelChange)="onSearch()"
+          [placeholder]="t('search')"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="state-msg"       *ngIf="loading">{{ t('loading') }}</div>
+  <div class="state-msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+  <!-- Table -->
+  <div class="table-card" *ngIf="!loading && !errorMsg">
+    <table>
+      <thead>
+        <tr>
+          <th
+            *ngFor="let col of columns"
+            [class.sortable]="col.sortable"
+            [class.sorted]="sortState.column === col.key"
+            [class.asc]="sortState.column === col.key && sortState.direction === 'asc'"
+            [class.desc]="sortState.column === col.key && sortState.direction === 'desc'"
+            (click)="col.sortable && toggleSort(col.key)"
+          >
+            <div class="th-content">
+              <span>{{ t(col.key === 'title' ? 'col_title' : col.key === 'owner' ? 'col_owner' : col.key === 'start_date' ? 'col_date' : col.key === 'boothCount' ? 'col_booths' : col.key === 'status' ? 'col_status' : col.key) }}</span>
+              <span class="sort-icon" *ngIf="col.sortable">
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'asc'" viewBox="0 0 24 24" width="12" height="12">
+                  <path fill="currentColor" d="M7 14l5-5 5 5z"/>
+                </svg>
+                <svg *ngIf="sortState.column === col.key && sortState.direction === 'desc'" viewBox="0 0 24 24" width="12" height="12">
+                  <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+                </svg>
+                <svg *ngIf="sortState.column !== col.key" viewBox="0 0 24 24" width="12" height="12" class="inactive">
+                  <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+                </svg>
+              </span>
+            </div>
+          </th>
+          <th>{{ t('col_actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let ev of events" class="row-clickable" (click)="openEvent(ev)">
+          <td class="td-title">
+            <span>{{ ev.title }}</span>
+            <span class="hashtag" *ngIf="ev.hashtag">#{{ ev.hashtag }}</span>
+          </td>
+          <td class="td-muted">{{ ev.owner?.name || '—' }}</td>
+          <td class="td-muted">{{ formatDate(ev.start_date) }}</td>
+          <td><span class="badge-num">{{ ev.boothCount }}</span></td>
+          <td>
+            <span class="status-chip"
+              [class.visible]="ev.available === 1 && !ev.trashed"
+              [class.hidden]="ev.available === 0 && !ev.trashed"
+              [class.trashed]="ev.trashed === 1">
+              {{ ev.trashed === 1 ? t('status_trash') : ev.available === 1 ? t('status_on') : t('status_off') }}
+            </span>
+          </td>
+          <td>
+            <button class="btn-view" (click)="$event.stopPropagation(); openEvent(ev)">
+              {{ t('view') }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <button class="btn-page" [disabled]="page <= 1"     (click)="prevPage()">← {{ t('prev') }}</button>
+      <span class="page-info">{{ page }} {{ t('of') }} {{ pages }} {{ t('pages') }}</span>
+      <button class="btn-page" [disabled]="page >= pages" (click)="nextPage()">{{ t('next') }} →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     EVENT DETAIL PANEL
+═══════════════════════════════════════════════ -->
+<div class="detail-page" *ngIf="selected || detailLoading">
+
+  <button class="btn-back" (click)="closeDetail()">← {{ t('back') }}</button>
+  <div class="state-msg" *ngIf="detailLoading">{{ t('loading') }}</div>
+
+  <ng-container *ngIf="selected && !detailLoading">
+
+    <!-- Header -->
+    <div class="detail-header">
+      <div class="detail-title">
+        <h1>{{ selected.event.title }}</h1>
+        <span class="date-chip">{{ formatDate(selected.event.start_date) }}</span>
+      </div>
+      <div class="detail-actions">
+        <!-- Panic button -->
+        <button class="btn-panic"
+          [class.hide]="selected.event.available === 1"
+          [class.show]="selected.event.available === 0"
+          (click)="toggleAvailable()">
+          {{ selected.event.available === 1 ? t('panic') : t('unpanic') }}
+        </button>
+        <!-- Trash -->
+        <button class="btn-trash" *ngIf="!selected.event.trashed" (click)="trashEvent()">
+          {{ t('trash') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Status pills -->
+    <div class="status-row">
+      <span class="status-chip"
+        [class.visible]="selected.event.available === 1"
+        [class.hidden]="selected.event.available === 0">
+        {{ selected.event.available === 1 ? t('status_on') : t('status_off') }}
+      </span>
+      <span class="status-chip trashed" *ngIf="selected.event.trashed">{{ t('status_trash') }}</span>
+      <span class="stat-pill">📷 {{ selected.stats.photoCount }} {{ t('photos') }}</span>
+      <span class="stat-pill">🎰 {{ selected.stats.boothCount }} {{ t('col_booths') }}</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab" [class.active]="detailTab === 'info'"   (click)="selectTab('info')">{{ t('tab_info') }}</button>
+      <button class="tab" [class.active]="detailTab === 'booths'" (click)="selectTab('booths')">{{ t('tab_booths') }} ({{ selected.stats.boothCount }})</button>
+      <button class="tab" [class.active]="detailTab === 'frames'" (click)="selectTab('frames')">{{ t('tab_frames') }}</button>
+      <button class="tab" [class.active]="detailTab === 'stats'"  (click)="selectTab('stats')">{{ t('tab_stats') }}</button>
+    </div>
+
+    <!-- ── TAB: INFO ───────────────────────────────────────── -->
+    <div class="tab-content" *ngIf="detailTab === 'info'">
+      <div class="info-grid">
+        <div class="info-item">
+          <label>{{ t('owner') }}</label>
+          <span>{{ selected.owner?.name || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t('email') }}</label>
+          <span>{{ selected.owner?.App_email || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t('col_date') }}</label>
+          <span>{{ formatDate(selected.event.start_date) }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t('lastPhoto') }}</label>
+          <span>{{ selected.event.CLD_date_lastPhoto || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t('hashtag') }}</label>
+          <span>{{ selected.event.hashtag || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t('private') }}</label>
+          <span>{{ selected.event.private ? t('yes') : t('no') }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ t('autocreated') }}</label>
+          <span>{{ selected.event.autocreated ? t('yes') : t('no') }}</span>
+        </div>
+        <div class="info-item" *ngIf="selected.event.CLD_invitedName">
+          <label>Invited</label>
+          <span>{{ selected.event.CLD_invitedName }} — {{ selected.event.CLD_invitedEmail }}</span>
+        </div>
+        <div class="info-item" *ngIf="selected.background">
+          <label>Background</label>
+          <span>{{ selected.background.title }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: BOOTHS ─────────────────────────────────────── -->
+    <div class="tab-content" *ngIf="detailTab === 'booths'">
+      <div class="state-msg" *ngIf="selected.booths.length === 0">{{ t('noBooths') }}</div>
+      <div class="booths-list">
+        <div class="booth-row" *ngFor="let b of selected.booths">
+          <div class="booth-info">
+            <span class="booth-name">{{ b.name }}</span>
+            <span class="booth-meta">{{ b.location || '—' }} · SN: {{ b.serialnumber || '—' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: FRAMES ─────────────────────────────────────── -->
+    <div class="tab-content" *ngIf="detailTab === 'frames'">
+      <div class="state-msg" *ngIf="selected.frames.length === 0">{{ t('noFrames') }}</div>
+      <div class="frames-grid" *ngIf="selected.frames.length > 0">
+        <div class="frame-card" *ngFor="let f of selected.frames">
+          <div class="frame-preview">
+            <img [src]="f.frame" [alt]="t('frame')" (error)="$any($event.target).style.display='none'" />
+          </div>
+          <div class="frame-meta">
+            <span class="frame-label">{{ t('frame') }} #{{ f.id }}</span>
+            <a *ngIf="f.frame"   [href]="f.frame"   target="_blank" class="frame-link">Frame ↗</a>
+            <a *ngIf="f.collage" [href]="f.collage" target="_blank" class="frame-link">Collage ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
